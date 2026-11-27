@@ -29,7 +29,12 @@ phase() { adb shell log -t ERPHASE "$1"; echo "=== $1"; }
 snap() { adb shell dumpsys audio > "$OUT/dumpsys_audio_$1.txt" 2>&1; adb shell dumpsys media.audio_policy > "$OUT/dumpsys_policy_$1.txt" 2>&1; }
 fakeaa_start() {
   adb shell "CLASSPATH=$APK_TP nohup app_process /system/bin --nice-name=fakeaa com.feather.testplayer.FakeAndroidAuto > /data/local/tmp/fakeaa.log 2>&1 &"
-  sleep 4
+  for i in $(seq 1 30); do
+    adb shell cat /data/local/tmp/fakeaa.log 2>/dev/null | grep -q "FAKEAA sink" && break
+    sleep 1
+  done
+  adb shell cat /data/local/tmp/fakeaa.log
+  sleep 2
 }
 fakeaa_stop() { adb shell "pkill -f fakeaa" || adb shell "killall fakeaa" || true; sleep 2; }
 send() { adb shell am broadcast -n $APP/.TestReceiver "$@"; }
@@ -69,6 +74,7 @@ sleep 6
 fakeaa_start
 sleep 12
 snap P5
+phase P5_end
 send --es cmd stop
 sleep 4
 
@@ -88,6 +94,30 @@ snap P7
 phase P8_tone
 send --es cmd tone
 sleep 6
+
+phase P9_screens
+# 화면 캡처 (디자인 확인용): 메인 → 아래로 스크롤 → 앱 고르기
+adb shell am start -n $APP/.MainActivity
+sleep 4
+adb exec-out screencap -p > "$OUT/screen_1_main.png"
+adb shell input swipe 540 1800 540 500 400
+sleep 2
+adb exec-out screencap -p > "$OUT/screen_2_main_scrolled.png"
+adb shell input swipe 540 1800 540 300 400
+sleep 2
+adb exec-out screencap -p > "$OUT/screen_3_main_bottom.png"
+adb shell input swipe 540 500 540 2000 300
+adb shell input swipe 540 500 540 2000 300
+sleep 1
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml "$OUT/ui_main.xml" >/dev/null 2>&1
+XY=$(python3 ci/find_text.py "$OUT/ui_main.xml" "+ 앱 추가")
+if [ -n "$XY" ]; then adb shell input tap $XY; sleep 3; adb exec-out screencap -p > "$OUT/screen_4_picker.png"; adb shell input keyevent 4; sleep 1; fi
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml "$OUT/ui_main2.xml" >/dev/null 2>&1
+XY=$(python3 ci/find_text.py "$OUT/ui_main2.xml" "무선 디버깅 설정")
+if [ -z "$XY" ]; then adb shell input swipe 540 1800 540 300 400; sleep 1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_main3.xml" >/dev/null 2>&1; XY=$(python3 ci/find_text.py "$OUT/ui_main3.xml" "무선 디버깅 설정"); fi
+if [ -n "$XY" ]; then adb shell input tap $XY; sleep 3; adb exec-out screencap -p > "$OUT/screen_5_setup.png"; fi
 
 phase P9_end
 adb shell cat /data/local/tmp/fakeaa.log > "$OUT/fakeaa.log" 2>&1 || true

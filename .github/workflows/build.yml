@@ -85,7 +85,7 @@ jobs:
           mkdir -p pub
           cp dl/apks/feather-earphone.apk pub/
           cp report.md pub/
-          for d in dl/test-api*; do [ -d "$d" ] && mkdir -p "pub/$(basename $d)" && cp "$d"/*.txt "$d"/*.md "$d"/*.log "pub/$(basename $d)/" 2>/dev/null || true; done
+          for d in dl/test-api*; do [ -d "$d" ] && mkdir -p "pub/$(basename $d)" && cp "$d"/*.txt "$d"/*.md "$d"/*.log "$d"/*.png "pub/$(basename $d)/" 2>/dev/null || true; done
           rm -f pub/test-api*/logcat_full.txt
           cd pub
           git init -q -b apk

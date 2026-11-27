@@ -55,17 +55,37 @@ public final class FakeAndroidAuto {
         Log.i(TAG, "registered result=" + res);
         System.out.println("FAKEAA registered result=" + res);
 
-        // 실제 오토처럼 가로챈 소리를 읽어 감 (실패해도 가로채기 자체는 유지됨)
-        try {
-            AudioRecord rec = (AudioRecord) policyCls.getMethod("createAudioRecordSink", mixCls).invoke(policy, mix);
-            rec.startRecording();
+        // 실제 오토처럼 가로챈 소리를 읽어 감. 읽는 쪽이 있어야 가로채기가 켜지므로 될 때까지 다시 시도함
+        AudioRecord rec = null;
+        for (int i = 0; i < 20 && rec == null; i++) {
+            try {
+                AudioRecord r = (AudioRecord) policyCls.getMethod("createAudioRecordSink", mixCls).invoke(policy, mix);
+                if (r != null && r.getState() == AudioRecord.STATE_INITIALIZED) {
+                    r.startRecording();
+                    if (r.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                        rec = r;
+                        break;
+                    }
+                }
+                if (r != null) r.release();
+            } catch (Throwable t) {
+                Log.w(TAG, "sink attempt " + i + " failed", t);
+            }
+            Thread.sleep(500);
+        }
+        if (rec == null) {
+            Log.w(TAG, "sink failed");
+            System.out.println("FAKEAA sink failed");
+        } else {
             Log.i(TAG, "sink recording state=" + rec.getRecordingState());
+            System.out.println("FAKEAA sink ok");
+            final AudioRecord sink = rec;
             Thread t = new Thread(() -> {
                 byte[] buf = new byte[9600];
                 long total = 0;
                 long last = System.currentTimeMillis();
                 while (true) {
-                    int n = rec.read(buf, 0, buf.length);
+                    int n = sink.read(buf, 0, buf.length);
                     if (n > 0) total += n;
                     if (System.currentTimeMillis() - last > 5000) {
                         last = System.currentTimeMillis();
@@ -82,8 +102,6 @@ public final class FakeAndroidAuto {
             }, "sink");
             t.setDaemon(true);
             t.start();
-        } catch (Throwable t) {
-            Log.w(TAG, "sink failed (routing test still valid)", t);
         }
         Looper.loop();
     }
