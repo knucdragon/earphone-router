@@ -29,9 +29,12 @@ import com.feather.earphone.core.HelperClient;
 import com.feather.earphone.core.L;
 import com.feather.earphone.core.PolicyRouter;
 import com.feather.earphone.core.Prefs;
+import com.feather.earphone.core.SlotRouter;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 상시 실행 서비스. 이어폰 연결 상태를 보고 규칙을 적용함.
@@ -194,6 +197,15 @@ public class RouterService extends Service {
             L.i("TESTRESULT probe direct=" + ok);
         }
 
+        if (prefs.way() == Prefs.WAY_DIRECT && prefs.probedSlots() == null && SlotRouter.supported()) {
+            // 이 폰이 대기 규칙을 받아 주는지 한 번만 확인 (되면 무선 디버깅 방식을 권함)
+            Set<Integer> present = new HashSet<>();
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) present.add(d.getType());
+            String cap = SlotRouter.probe(present);
+            prefs.setProbedSlots(cap);
+            L.i("TESTRESULT slot probe=" + (cap.isEmpty() ? "-" : cap));
+        }
+
         if (prefs.way() == Prefs.WAY_DIRECT) {
             AudioDeviceInfo dev = DevicePicker.pick(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS), mode,
                     prefs.excludedBt());
@@ -230,8 +242,10 @@ public class RouterService extends Service {
                     : "처음 한 번 무선 디버깅 설정이 필요해요. 앱을 열어 주세요");
             return;
         }
-        String res = new HelperClient(prefs.helperToken(), prefs.helperPort())
-                .set(mode, prefs.excludedBt(), uids);
+        HelperClient helper = new HelperClient(prefs.helperToken(), prefs.helperPort());
+        String slots = helper.slots();
+        if (slots != null) prefs.setHelperSlots(slots.equals("-") ? "" : slots);
+        String res = helper.set(mode, prefs.excludedBt(), uids);
         L.i("TESTRESULT way=helper result=" + res);
         AudioDeviceInfo dev = DevicePicker.pick(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS), mode,
                 prefs.excludedBt());

@@ -64,6 +64,25 @@ public final class HelperClient {
         return r == null || r.isEmpty() ? null : r.get(0);
     }
 
+    /** PING 응답 전체 (서버가 없으면 null) */
+    public String info() {
+        List<String> r = send("PING");
+        return r == null || r.isEmpty() ? null : r.get(0);
+    }
+
+    /** 대기 규칙이 등록된 이어폰 종류 ("-"면 없음, null이면 서버 없음) */
+    public String slots() {
+        String i = info();
+        if (i == null) return null;
+        int k = i.indexOf("slots=");
+        return k < 0 ? "-" : i.substring(k + 6).trim();
+    }
+
+    public String sim(boolean connected) {
+        List<String> r = send("SIM " + (connected ? 1 : 0));
+        return r == null || r.isEmpty() ? null : r.get(0);
+    }
+
     public String reapply() {
         List<String> r = send("REAPPLY");
         return r == null || r.isEmpty() ? null : r.get(0);

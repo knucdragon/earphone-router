@@ -22,6 +22,10 @@ EXPECT = {
     "P5b_no_earphone": (25, 25, "result=OK cleared"),
     "P6_helper_after_aa": (25, 25, "verify=aa_first"),
     "P7_helper_then_aa_restarted": (2, 25, "verify routed=2"),
+    "Q1_aa_no_earphone": (25, 25, None),
+    "Q2_earphone_after_aa": (2, 25, "active=true result=0"),
+    "Q3_earphone_removed": (25, 25, "active=false result=0"),
+    "Q4_earphone_again": (2, 25, "active=true result=0"),
 }
 DESC = {
     "P0_baseline": "기본 상태 (오토 없음)",
@@ -33,6 +37,10 @@ DESC = {
     "P5b_no_earphone": "이어폰이 없으면 고른 앱도 차(오토)로 나감",
     "P6_helper_after_aa": "[무선 디버깅] 오토가 먼저 연결된 뒤 켬 → 감지·안내",
     "P7_helper_then_aa_restarted": "[무선 디버깅] 오토 다시 연결 → 자동 적용",
+    "Q1_aa_no_earphone": "[대기 규칙] 오토 연결, 이어폰 없음 → 고른 앱도 차로",
+    "Q2_earphone_after_aa": "[대기 규칙] 오토 연결 뒤에 이어폰 연결 → 자동으로 이어폰",
+    "Q3_earphone_removed": "[대기 규칙] 이어폰 분리 → 다시 차로",
+    "Q4_earphone_again": "[대기 규칙] 이어폰 다시 연결 → 다시 이어폰",
 }
 
 
@@ -60,7 +68,7 @@ def parse(path):
             if m:
                 route[phase].setdefault((m.group(1), m.group(2)), []).append(int(m.group(3)))
                 continue
-            m = re.search(r"(TESTRESULT .*|FAKEAA.*registered.*|helper: (started|apply).*|probe: .*)", line)
+            m = re.search(r"(TESTRESULT .*|FAKEAA.*registered.*|helper: (started|apply|slots|sim).*|slot: .*|probe: .*)", line)
             if m:
                 notes[phase].append(m.group(1).strip())
     return route, notes
@@ -87,16 +95,21 @@ def report(folder, api):
     out.append("|---|---|---|---|---|---|---|")
     passed = {}
     for ph, (ea, eb, note) in EXPECT.items():
+        desc = DESC[ph]
+        if ph.startswith("Q") and api.isdigit() and int(api) < 35 and ea == 2:
+            # 안드로이드 14에는 규칙 내용 바꾸기 기능이 없어서 대기 규칙이 동작하지 않음 → 안전하게 차로 유지돼야 함
+            ea, eb, note = 25, 25, None
+            desc += " (안드로이드 14 미지원 → 차로 유지)"
         r = route.get(ph, {})
         ar, ap, br = last(r.get((A, "R"), [])), last(r.get((A, "P"), [])), last(r.get((B, "R"), []))
         noted = note is None or any(note in x for x in notes.get(ph, []))
         ok = ar == ea and br == eb and noted
         passed[ph] = ok
         nt = "-" if note is None else ("맞음" if noted else "없음")
-        out.append(f"| {ph.split('_')[0]} | {DESC[ph]} | {name(ar)} | {name(ap)} | {name(br)} | {nt} | {'통과' if ok else '실패'} |")
+        out.append(f"| {ph.split('_')[0]} | {desc} | {name(ar)} | {name(ap)} | {name(br)} | {nt} | {'통과' if ok else '실패'} |")
     out.append("")
     out.append("<details><summary>단계별 기록</summary>\n")
-    for ph in list(EXPECT) + ["P8_tone"]:
+    for ph in list(EXPECT) + ["P8_tone", "Q0_standby_setup"]:
         n = notes.get(ph, [])
         if n:
             out.append(f"- **{ph}**")

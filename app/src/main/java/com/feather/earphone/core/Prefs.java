@@ -82,6 +82,14 @@ public final class Prefs {
     public boolean paired() { return sp.getBoolean("paired", false); }
     public void setPaired(boolean v) { sp.edit().putBoolean("paired", v).apply(); }
 
+    /** 대기 규칙 지원 이어폰 종류: 권한 서버가 실제로 등록한 것 */
+    public String helperSlots() { return sp.getString("helperSlots", ""); }
+    public void setHelperSlots(String v) { sp.edit().putString("helperSlots", v).apply(); }
+
+    /** 대기 규칙 지원 여부 미리 확인한 결과 (앱 권한 방식에서 확인) */
+    public String probedSlots() { return sp.getString("probedSlots", null); }
+    public void setProbedSlots(String v) { sp.edit().putString("probedSlots", v).apply(); }
+
     public String lastStatus() { return sp.getString("status", ""); }
     public void setLastStatus(String s) { sp.edit().putString("status", s).apply(); }
 

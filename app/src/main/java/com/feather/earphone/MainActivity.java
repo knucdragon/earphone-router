@@ -147,6 +147,31 @@ public class MainActivity extends Activity {
         w.setPadding(0, Ui.dp(this, 6), 0, 0);
         c.addView(w);
 
+        // 이어폰을 오토보다 나중에 연결해도 자동 전환되는지 안내
+        String late = lateConnectText();
+        if (late != null) {
+            TextView lt = Ui.text(this, late, 13, lateConnectOk() ? Ui.OK : Ui.SUB, lateConnectOk());
+            lt.setPadding(0, Ui.dp(this, 6), 0, 0);
+            c.addView(lt);
+        }
+        if (prefs.way() == Prefs.WAY_DIRECT && slotKinds(prefs.probedSlots()) != null) {
+            LinearLayout tip = new LinearLayout(this);
+            tip.setOrientation(LinearLayout.VERTICAL);
+            tip.setBackground(Ui.round(Ui.ACCENT_SOFT, Ui.dp(this, 14)));
+            int pp = Ui.dp(this, 14);
+            tip.setPadding(pp, pp, pp, pp);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tlp.topMargin = Ui.dp(this, 12);
+            tip.setLayoutParams(tlp);
+            tip.addView(Ui.text(this, "이 폰은 무선 디버깅 설정(처음 한 번)을 하면, 오토가 연결된 뒤에 "
+                    + slotKinds(prefs.probedSlots()) + "을 연결해도 자동으로 이어폰으로 바뀌어요.", 14, Ui.ACCENT, false));
+            android.widget.Button go = Ui.button(this, "무선 디버깅 설정하기", true);
+            go.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
+            tip.addView(go);
+            c.addView(tip);
+        }
+
         if (prefs.way() == Prefs.WAY_HELPER && !prefs.paired()) {
             LinearLayout warn = new LinearLayout(this);
             warn.setOrientation(LinearLayout.VERTICAL);
@@ -165,6 +190,36 @@ public class MainActivity extends Activity {
             c.addView(warn);
         }
         return c;
+    }
+
+    /** 대기 규칙 종류 목록을 '유선 이어폰·블루투스 이어폰' 같은 말로 바꿈 (없으면 null) */
+    private static String slotKinds(String caps) {
+        if (caps == null || caps.isEmpty() || caps.equals("-") || caps.equals("unsupported")) return null;
+        boolean wired = false, bt = false;
+        for (String t : caps.split(",")) {
+            try {
+                int type = Integer.parseInt(t.trim());
+                if (DevicePicker.isWired(type)) wired = true;
+                if (DevicePicker.isBluetooth(type)) bt = true;
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (wired && bt) return "유선·블루투스 이어폰";
+        if (wired) return "유선 이어폰";
+        if (bt) return "블루투스 이어폰";
+        return null;
+    }
+
+    private boolean lateConnectOk() {
+        return prefs.way() == Prefs.WAY_HELPER && slotKinds(prefs.helperSlots()) != null;
+    }
+
+    private String lateConnectText() {
+        if (!prefs.enabled()) return null;
+        if (lateConnectOk()) {
+            return "오토 연결 뒤에 " + slotKinds(prefs.helperSlots()) + "을 연결해도 자동으로 바뀌어요";
+        }
+        return "이어폰은 오토보다 먼저 연결해 주세요. 순서가 바뀌면 오토를 한 번 다시 연결하면 돼요";
     }
 
     // ── 2. 이어폰으로 보낼 앱 ──

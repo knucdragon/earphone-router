@@ -8,6 +8,7 @@ import com.feather.earphone.core.DevicePicker;
 import com.feather.earphone.core.HelperProtocol;
 import com.feather.earphone.core.L;
 import com.feather.earphone.core.PolicyRouter;
+import com.feather.earphone.core.SlotRouter;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -25,7 +26,12 @@ import java.util.Set;
  * 셸 권한(MODIFY_AUDIO_ROUTING)으로 오디오 정책을 등록하고, 이어폰 연결 상태를 2초마다 확인해 다시 적용함.
  */
 public final class RouterServer {
+    /** 대기 규칙이 없는 이어폰 종류에 쓰는 기존 방식(연결될 때 등록) */
     private static final PolicyRouter ROUTER = new PolicyRouter();
+    private static final SlotRouter SLOTS = new SlotRouter();
+    /** 자동 테스트: 폰 스피커를 '이어폰'으로 보고 SIM 명령으로 연결·분리를 흉내 냄 */
+    private static boolean testMode;
+    private static volatile boolean simConnected;
     private static Handler main;
     private static volatile int mode = DevicePicker.MODE_AUTO;
     private static volatile Set<String> excluded = new HashSet<>();
@@ -39,6 +45,7 @@ public final class RouterServer {
         }
         final String token = args[0];
         final int port = Integer.parseInt(args[1]);
+        testMode = args.length > 2 && args[2].equals("test");
         Looper.prepareMainLooper();
         main = new Handler(Looper.getMainLooper());
 
@@ -51,7 +58,16 @@ public final class RouterServer {
             return;
         }
         L.i("helper: started uid=" + android.os.Process.myUid() + " port=" + port
-                + " version=" + HelperProtocol.VERSION);
+                + " version=" + HelperProtocol.VERSION + (testMode ? " test" : ""));
+        // 대기 규칙은 되도록 일찍(오토보다 먼저) 등록해 둠
+        if (testMode) {
+            SLOTS.init(new int[]{AudioDeviceInfo.TYPE_BUILTIN_SPEAKER}, new HashSet<>());
+        } else {
+            Set<Integer> present = new HashSet<>();
+            for (AudioDeviceInfo d : PolicyRouter.outputDevicesStatic()) present.add(d.getType());
+            SLOTS.init(SlotRouter.earphoneTypes(), present);
+        }
+        L.i("helper: slots=" + SLOTS.capability());
 
         Thread t = new Thread(() -> {
             while (true) {
@@ -83,7 +99,8 @@ public final class RouterServer {
         while ((line = in.readLine()) != null) {
             line = line.trim();
             if (line.equals("PING")) {
-                write(out, "PONG " + HelperProtocol.VERSION + " " + (ROUTER.isActive() ? 1 : 0) + " " + lastResult);
+                write(out, "PONG " + HelperProtocol.VERSION + " " + (ROUTER.isActive() ? 1 : 0) + " " + lastResult
+                        + " slots=" + (SLOTS.capability().isEmpty() ? "-" : SLOTS.capability()));
             } else if (line.startsWith("SET ")) {
                 String[] p = line.split(" ");
                 if (p.length < 4) {
@@ -136,6 +153,11 @@ public final class RouterServer {
                     }
                 }
                 write(out, result[0] == null ? "FAIL timeout" : result[0]);
+            } else if (line.startsWith("SIM ")) {
+                simConnected = line.endsWith("1");
+                L.i("helper: sim connected=" + simConnected);
+                main.post(RouterServer::applyNow);
+                write(out, "OK sim " + simConnected);
             } else if (line.equals("STOP")) {
                 main.post(() -> {
                     ROUTER.release();
@@ -156,13 +178,26 @@ public final class RouterServer {
     }
 
     private static String applyNow() {
-        AudioDeviceInfo dev = DevicePicker.pick(PolicyRouter.outputDevicesStatic(), mode, excluded);
-        PolicyRouter.Result r = ROUTER.apply(null, uids, dev, Looper.getMainLooper());
-        String res = (r.ok ? "OK " : "FAIL ") + DevicePicker.label(dev).replace(' ', '_') + " " + r.detail.replace(' ', '_');
-        if (!r.detail.startsWith("unchanged")) L.i("helper: apply " + r + " device=" + DevicePicker.label(dev));
+        AudioDeviceInfo[] outs = PolicyRouter.outputDevicesStatic();
+        AudioDeviceInfo dev;
+        if (testMode && mode == DevicePicker.MODE_SPEAKER_TEST) {
+            dev = simConnected ? DevicePicker.pick(outs, mode, excluded) : null;
+        } else {
+            dev = DevicePicker.pick(outs, mode, excluded);
+        }
+        boolean viaSlot = SLOTS.route(dev == null ? null : dev.getType(), uids);
+        PolicyRouter.Result r = viaSlot
+                ? ROUTER.apply(null, new int[0], null, Looper.getMainLooper())
+                : ROUTER.apply(null, uids, dev, Looper.getMainLooper());
+        String how = viaSlot ? "slot" : r.detail;
+        String res = (r.ok ? "OK " : "FAIL ") + DevicePicker.label(dev).replace(' ', '_') + " " + how.replace(' ', '_');
+        if (!how.equals(lastHow)) L.i("helper: apply " + (r.ok ? "OK " : "FAIL ") + how + " device=" + DevicePicker.label(dev));
+        lastHow = how.startsWith("unchanged") ? lastHow : how;
         lastResult = res.replace(' ', '|');
         return res;
     }
+
+    private static String lastHow = "";
 
     /** 이어폰을 꽂거나 뺐을 때를 위해 2초마다 다시 확인 */
     private static void tick() {

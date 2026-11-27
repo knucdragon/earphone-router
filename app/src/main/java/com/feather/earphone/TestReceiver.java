@@ -39,6 +39,17 @@ public class TestReceiver extends BroadcastReceiver {
                 RouterService.refresh(context);
                 break;
             }
+            case "sim": {
+                boolean on = intent.getBooleanExtra("on", false);
+                PendingResult pr = goAsync();
+                new Thread(() -> {
+                    String r = new com.feather.earphone.core.HelperClient(p.helperToken(), p.helperPort()).sim(on);
+                    L.i("TESTRESULT sim on=" + on + " reply=" + r);
+                    RouterService.refresh(context);
+                    pr.finish();
+                }).start();
+                break;
+            }
             case "tone":
                 RouterService.playTone(context);
                 break;

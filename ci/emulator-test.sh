@@ -101,6 +101,38 @@ phase P8_tone
 send --es cmd tone
 sleep 6
 
+phase Q0_standby_setup
+# 권한 서버를 오토보다 먼저 띄움 (= 재부팅 직후 상황). 테스트 모드: 폰 스피커를 '이어폰'으로 보고 연결·분리는 SIM 명령으로 흉내 냄
+send --es cmd stop
+sleep 3
+adb shell "pkill -f feather_earphone" || true
+fakeaa_stop
+adb shell "CLASSPATH=$APK_APP nohup app_process /system/bin --nice-name=feather_earphone com.feather.earphone.shell.RouterServer citoken123 47231 test > /data/local/tmp/helper2.log 2>&1 &"
+sleep 3
+send --es cmd helper --es targets $A --ei mode 9 --es token citoken123 --ei port 47231
+sleep 6
+fakeaa_start
+sleep 4
+
+phase Q1_aa_no_earphone
+sleep 12
+
+phase Q2_earphone_after_aa
+send --es cmd sim --ez on true
+sleep 14
+
+phase Q3_earphone_removed
+send --es cmd sim --ez on false
+sleep 14
+
+phase Q4_earphone_again
+send --es cmd sim --ez on true
+sleep 14
+snap Q4
+
+phase Q5_end
+adb shell cat /data/local/tmp/helper2.log > "$OUT/helper2.log" 2>&1 || true
+
 phase P9_screens
 SIZE=$(adb shell wm size | tail -n1 | awk '{print $NF}' | tr -d '\r')
 W=${SIZE%x*}; H=${SIZE#*x}
