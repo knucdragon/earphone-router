@@ -56,7 +56,7 @@ def parse(path):
     notes = {}
     with open(path, errors="replace") as f:
         for line in f:
-            m = re.search(r"ERPHASE.*?:\s*(P\d+\w*)", line)
+            m = re.search(r"ERPHASE.*?:\s*([PQ]\d+\w*)", line)
             if m:
                 phase = m.group(1)
                 route.setdefault(phase, {})
@@ -96,10 +96,11 @@ def report(folder, api):
     passed = {}
     for ph, (ea, eb, note) in EXPECT.items():
         desc = DESC[ph]
-        if ph.startswith("Q") and api.isdigit() and int(api) < 35 and ea == 2:
+        if ph.startswith("Q") and api.isdigit() and int(api) < 35:
             # 안드로이드 14에는 규칙 내용 바꾸기 기능이 없어서 대기 규칙이 동작하지 않음 → 안전하게 차로 유지돼야 함
+            if ea == 2:
+                desc += " (안드로이드 14 미지원 → 차로 유지)"
             ea, eb, note = 25, 25, None
-            desc += " (안드로이드 14 미지원 → 차로 유지)"
         r = route.get(ph, {})
         ar, ap, br = last(r.get((A, "R"), [])), last(r.get((A, "P"), [])), last(r.get((B, "R"), []))
         noted = note is None or any(note in x for x in notes.get(ph, []))

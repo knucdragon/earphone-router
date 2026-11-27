@@ -191,8 +191,10 @@ public final class RouterServer {
                 : ROUTER.apply(null, uids, dev, Looper.getMainLooper());
         String how = viaSlot ? "slot" : r.detail;
         String res = (r.ok ? "OK " : "FAIL ") + DevicePicker.label(dev).replace(' ', '_') + " " + how.replace(' ', '_');
-        if (!how.equals(lastHow)) L.i("helper: apply " + (r.ok ? "OK " : "FAIL ") + how + " device=" + DevicePicker.label(dev));
-        lastHow = how.startsWith("unchanged") ? lastHow : how;
+        if (!how.startsWith("unchanged") && !how.equals(lastHow)) {
+            L.i("helper: apply " + (r.ok ? "OK " : "FAIL ") + how + " device=" + DevicePicker.label(dev));
+            lastHow = how;
+        }
         lastResult = res.replace(' ', '|');
         return res;
     }
