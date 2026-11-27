@@ -61,9 +61,14 @@ phase P4_direct_stopped
 send --es cmd stop
 sleep 12
 
-phase P5_auto_probe
+phase P5_earphone_first_then_aa
+# 실제로 흔한 순서: 이어폰(규칙)이 먼저, 그다음 오토 연결. 방식은 앱이 스스로 고름(자동)
+fakeaa_stop
 send --es cmd auto --es targets $A --ei mode 9
-sleep 14
+sleep 6
+fakeaa_start
+sleep 12
+snap P5
 send --es cmd stop
 sleep 4
 

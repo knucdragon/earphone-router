@@ -21,7 +21,7 @@ public final class PolicyRouter {
         public final boolean ok;
         public final String detail;
 
-        Result(boolean ok, String detail) {
+        public Result(boolean ok, String detail) {
             this.ok = ok;
             this.detail = detail;
         }

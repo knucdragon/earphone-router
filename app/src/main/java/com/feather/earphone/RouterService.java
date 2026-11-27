@@ -210,7 +210,11 @@ public class RouterService extends Service {
                 updateNotification("직접 방식이 안 돼서 무선 디버깅 방식으로 바꿔요 (" + r.detail + ")");
                 prefs.setWay(Prefs.WAY_HELPER);
             } else {
-                updateNotification(describe(appNames, dev));
+                verifyAndReport(r, uids, appNames, dev, () -> {
+                    direct.release();
+                    L.i("TESTRESULT reregister " + direct.apply(getApplicationContext(), uids, dev,
+                            Looper.getMainLooper()));
+                });
                 return;
             }
         }
@@ -232,10 +236,84 @@ public class RouterService extends Service {
         AudioDeviceInfo dev = DevicePicker.pick(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS), mode,
                 prefs.excludedBt());
         if (res != null && res.startsWith("OK")) {
-            updateNotification(describe(appNames, dev));
+            HelperClient hc = new HelperClient(prefs.helperToken(), prefs.helperPort());
+            boolean fresh = res.contains("registered");
+            verifyAndReport(new PolicyRouter.Result(true, fresh ? "registered" : "unchanged"), uids, appNames, dev,
+                    () -> L.i("TESTRESULT reregister " + hc.reapply()));
         } else {
             updateNotification("권한 서버 적용 실패: " + res);
         }
+    }
+
+    /** 이번 '오토가 먼저' 상황에서 이미 한 번 다시 등록했는지 */
+    private boolean reRegistered;
+
+    /**
+     * 우리 규칙이 실제로 이기는지 확인함. 안드로이드 오토가 우리보다 먼저 규칙을 등록했으면 오토가 이김.
+     * 이때는 한 번만 다시 등록해 보고(이어폰을 다시 연결한 경우 대비), 그래도 안 되면 오토가 다시 연결되길 기다림.
+     * 오토가 다시 연결되면 오토 규칙이 우리 뒤로 가서 자동으로 적용됨.
+     */
+    private void verifyAndReport(PolicyRouter.Result r, int[] uids, String appNames, AudioDeviceInfo dev,
+                                 Runnable reRegister) {
+        if (dev == null || uids.length == 0) {
+            reRegistered = false;
+            updateNotification(describe(appNames, dev));
+            return;
+        }
+        if (r.detail.startsWith("registered")) reRegistered = true; // 방금 새로 등록했으면 또 할 필요 없음
+        int routed = probeRoute();
+        L.i("TESTRESULT verify routed=" + routed + " want=" + dev.getType());
+        if (routed == dev.getType()) {
+            reRegistered = false;
+            updateNotification(describe(appNames, dev));
+            return;
+        }
+        if (!reRegistered) {
+            reRegistered = true;
+            reRegister.run();
+            routed = probeRoute();
+            L.i("TESTRESULT verify-after-reregister routed=" + routed);
+            if (routed == dev.getType()) {
+                updateNotification(describe(appNames, dev));
+                return;
+            }
+        }
+        L.i("TESTRESULT verify=aa_first");
+        updateNotification("안드로이드 오토가 이어폰보다 먼저 연결돼서 아직 차로 나가요. "
+                + "오토를 한 번 다시 연결하면(차 화면에서 연결 해제 후 다시 연결) 바로 "
+                + DevicePicker.label(dev) + "로 바뀌어요. 다음부터는 이어폰을 먼저 연결하고 시동을 켜 주세요.");
+        schedule(10000);
+    }
+
+    /** 이 앱에서 소리 없는 짧은 소리를 내 보고 실제로 어느 기기로 나가는지 확인 */
+    private int probeRoute() {
+        int rate = 48000;
+        short[] silence = new short[rate / 4];
+        AudioTrack t = new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(silence.length * 2)
+                .build();
+        int type = -1;
+        try {
+            t.write(silence, 0, silence.length);
+            t.play();
+            for (int i = 0; i < 5 && type == -1; i++) {
+                Thread.sleep(80);
+                AudioDeviceInfo d = t.getRoutedDevice();
+                if (d != null) type = d.getType();
+            }
+        } catch (Exception e) {
+            L.w("probeRoute failed", e);
+        } finally {
+            t.release();
+        }
+        return type;
     }
 
     private String describe(String appNames, AudioDeviceInfo dev) {

@@ -11,26 +11,26 @@ A = "com.feather.testplayer.a"
 B = "com.feather.testplayer.b"
 NAMES = {2: "폰 스피커", 25: "가짜 오토(REMOTE_SUBMIX)", -1: "없음"}
 
-# 단계별 기대값: (A 새 소리, B 새 소리)
+# 단계별 기대값: (A 새 소리, B 새 소리, 앱이 남겨야 할 기록)
 EXPECT = {
-    "P0_baseline": (2, 2),
-    "P1_fake_android_auto": (25, 25),
-    "P2_direct_after_aa": (2, 25),
-    "P3_direct_then_aa_restarted": (2, 25),
-    "P4_direct_stopped": (25, 25),
-    "P5_auto_probe": (2, 25),
-    "P6_helper_after_aa": (2, 25),
-    "P7_helper_then_aa_restarted": (2, 25),
+    "P0_baseline": (2, 2, None),
+    "P1_fake_android_auto": (25, 25, None),
+    "P2_direct_after_aa": (25, 25, "verify=aa_first"),
+    "P3_direct_then_aa_restarted": (2, 25, "verify routed=2"),
+    "P4_direct_stopped": (25, 25, None),
+    "P5_earphone_first_then_aa": (2, 25, None),
+    "P6_helper_after_aa": (25, 25, "verify=aa_first"),
+    "P7_helper_then_aa_restarted": (2, 25, "verify routed=2"),
 }
 DESC = {
     "P0_baseline": "기본 상태 (오토 없음)",
     "P1_fake_android_auto": "가짜 오토가 미디어 소리 전체를 가로챔",
-    "P2_direct_after_aa": "앱 권한만으로 규칙 등록 (오토가 먼저 켜져 있을 때)",
-    "P3_direct_then_aa_restarted": "앱 권한 규칙 뒤에 오토가 다시 연결될 때",
-    "P4_direct_stopped": "규칙 끄면 원래대로 오토로 돌아감",
-    "P5_auto_probe": "자동 선택 모드 (앱이 스스로 방식 판단)",
-    "P6_helper_after_aa": "무선 디버깅 권한 서버 방식 (오토가 먼저 켜져 있을 때)",
-    "P7_helper_then_aa_restarted": "권한 서버 규칙 뒤에 오토가 다시 연결될 때",
+    "P2_direct_after_aa": "[앱 권한] 오토가 먼저 연결된 뒤 켬 → 적용 안 됨을 앱이 감지·안내",
+    "P3_direct_then_aa_restarted": "[앱 권한] 오토 다시 연결 → 자동 적용",
+    "P4_direct_stopped": "끄면 원래대로 오토로 돌아감",
+    "P5_earphone_first_then_aa": "[자동 선택] 이어폰 먼저, 그다음 오토 연결 (흔한 순서)",
+    "P6_helper_after_aa": "[무선 디버깅] 오토가 먼저 연결된 뒤 켬 → 감지·안내",
+    "P7_helper_then_aa_restarted": "[무선 디버깅] 오토 다시 연결 → 자동 적용",
 }
 
 
@@ -81,22 +81,24 @@ def report(folder, api):
         return "\n".join(out), None
     route, notes = parse(log)
     out.append("")
-    out.append("| 단계 | 내용 | A 새 소리 | A 재생 중 소리 | B 새 소리 | 결과 |")
-    out.append("|---|---|---|---|---|---|")
+    out.append("| 단계 | 내용 | A(고른 앱) 새 소리 | A 재생 중 소리 | B(다른 앱) | 앱 감지 | 결과 |")
+    out.append("|---|---|---|---|---|---|---|")
     passed = {}
-    for ph, (ea, eb) in EXPECT.items():
+    for ph, (ea, eb, note) in EXPECT.items():
         r = route.get(ph, {})
         ar, ap, br = last(r.get((A, "R"), [])), last(r.get((A, "P"), [])), last(r.get((B, "R"), []))
-        ok = ar == ea and br == eb
+        noted = note is None or any(note in x for x in notes.get(ph, []))
+        ok = ar == ea and br == eb and noted
         passed[ph] = ok
-        out.append(f"| {ph.split('_')[0]} | {DESC[ph]} | {name(ar)} | {name(ap)} | {name(br)} | {'통과' if ok else '실패'} |")
+        nt = "-" if note is None else ("맞음" if noted else "없음")
+        out.append(f"| {ph.split('_')[0]} | {DESC[ph]} | {name(ar)} | {name(ap)} | {name(br)} | {nt} | {'통과' if ok else '실패'} |")
     out.append("")
     out.append("<details><summary>단계별 기록</summary>\n")
     for ph in list(EXPECT) + ["P8_tone"]:
         n = notes.get(ph, [])
         if n:
             out.append(f"- **{ph}**")
-            for x in n[:12]:
+            for x in n[:16]:
                 out.append(f"  - `{x}`")
     out.append("\n</details>")
     return "\n".join(out), passed

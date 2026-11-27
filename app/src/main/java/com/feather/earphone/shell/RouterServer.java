@@ -118,6 +118,24 @@ public final class RouterServer {
                     }
                 }
                 write(out, result[0] == null ? "FAIL timeout" : result[0]);
+            } else if (line.equals("REAPPLY")) {
+                final Object lock = new Object();
+                final String[] result = new String[1];
+                main.post(() -> {
+                    ROUTER.release();
+                    String r = applyNow();
+                    synchronized (lock) {
+                        result[0] = r;
+                        lock.notifyAll();
+                    }
+                });
+                synchronized (lock) {
+                    long until = System.currentTimeMillis() + 5000;
+                    while (result[0] == null && System.currentTimeMillis() < until) {
+                        lock.wait(500);
+                    }
+                }
+                write(out, result[0] == null ? "FAIL timeout" : result[0]);
             } else if (line.equals("STOP")) {
                 main.post(() -> {
                     ROUTER.release();

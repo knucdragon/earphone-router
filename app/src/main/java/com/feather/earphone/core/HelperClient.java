@@ -64,6 +64,11 @@ public final class HelperClient {
         return r == null || r.isEmpty() ? null : r.get(0);
     }
 
+    public String reapply() {
+        List<String> r = send("REAPPLY");
+        return r == null || r.isEmpty() ? null : r.get(0);
+    }
+
     public void stop() {
         send("STOP");
     }
