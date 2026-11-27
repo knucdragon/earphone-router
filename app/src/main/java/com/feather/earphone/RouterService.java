@@ -10,22 +10,29 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.database.ContentObserver;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Process;
+import android.provider.Settings;
 
 import com.feather.earphone.adb.AdbActions;
 import com.feather.earphone.core.DevicePicker;
 import com.feather.earphone.core.HelperClient;
+import com.feather.earphone.core.HelperProtocol;
 import com.feather.earphone.core.L;
 import com.feather.earphone.core.PolicyRouter;
 import com.feather.earphone.core.Prefs;
@@ -38,7 +45,8 @@ import java.util.Set;
 
 /**
  * 상시 실행 서비스. 이어폰 연결 상태를 보고 규칙을 적용함.
- * 직접 방식이면 이 프로세스가 규칙을 들고 있고, 권한 서버 방식이면 서버에 규칙을 넘김.
+ * 앱 권한 방식이면 이 프로세스가 규칙을 들고 있고, 권한 서버 방식이면 서버에 규칙을 넘김.
+ * 권한 서버를 못 켜는 동안(재부팅 직후 와이파이 없음 등)에는 앱 권한 방식으로 대신 동작함.
  */
 public class RouterService extends Service {
     public static final String ACTION_REFRESH = "com.feather.earphone.REFRESH";
@@ -48,6 +56,7 @@ public class RouterService extends Service {
 
     private static final String CHANNEL = "router";
     private static final int NID = 11;
+    private static final int MAX_DEVICE_RETRY = 5;
 
     private final PolicyRouter direct = new PolicyRouter();
     private Handler worker;
@@ -55,11 +64,23 @@ public class RouterService extends Service {
     private AudioManager am;
     private Prefs prefs;
     private AudioDeviceCallback deviceCallback;
+    private ConnectivityManager.NetworkCallback wifiCallback;
     private volatile String notifText = "준비 중";
+    private ContentObserver adbObserver;
+    private int deviceRetry;
+    /** 이번 '오토가 먼저' 상황에서 이미 한 번 다시 등록했는지 */
+    private boolean reRegistered;
+    /** 권한 서버 자동 시작: 와이파이 망마다 몇 번까지만 시도 (허용 안 된 망에서 허용 창이 계속 뜨지 않게) */
+    private volatile Network helperNet;
+    private volatile int helperTries;
+    private volatile boolean helperUntrusted;
+    private volatile boolean helperUp;
+    /** 알림에 '무선 디버깅 켜기' 버튼을 보일지 */
+    private volatile boolean devAction;
+    private int lastWay = -1;
 
     public static void refresh(Context c) {
-        Intent i = new Intent(c, RouterService.class).setAction(ACTION_REFRESH);
-        c.startForegroundService(i);
+        c.startForegroundService(new Intent(c, RouterService.class).setAction(ACTION_REFRESH));
     }
 
     public static void playTone(Context c) {
@@ -71,25 +92,57 @@ public class RouterService extends Service {
         super.onCreate();
         prefs = new Prefs(this);
         am = getSystemService(AudioManager.class);
-        NotificationManager nm = getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel(CHANNEL, "이어폰 우선 동작", NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
-        nm.createNotificationChannel(ch);
+        getSystemService(NotificationManager.class).createNotificationChannel(ch);
         workerThread = new HandlerThread("router-worker");
         workerThread.start();
         worker = new Handler(workerThread.getLooper());
         deviceCallback = new AudioDeviceCallback() {
             @Override
             public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
+                deviceRetry = 0;
                 schedule(300);
             }
 
             @Override
             public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
+                deviceRetry = 0;
                 schedule(300);
             }
         };
         am.registerAudioDeviceCallback(deviceCallback, new Handler(Looper.getMainLooper()));
+        // 인터넷 되는 와이파이에 새로 연결되면 권한 서버를 다시 켜 봄 (재부팅 직후 대비)
+        wifiCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                if (helperUp || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return;
+                if (network.equals(helperNet)) return;
+                if (prefs.way() == Prefs.WAY_HELPER && prefs.enabled() && prefs.paired()) schedule(2000);
+            }
+        };
+        try {
+            getSystemService(ConnectivityManager.class).registerNetworkCallback(
+                    new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+                    wifiCallback);
+        } catch (Exception e) {
+            L.w("wifi callback failed", e);
+        }
+        // 사용자가 무선 디버깅을 직접 켜면(허용 창에서 '허용' 포함) 바로 권한 서버를 띄움
+        adbObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+            @Override
+            public void onChange(boolean selfChange) {
+                if (System.currentTimeMillis() - AdbActions.lastSelfToggle < 15_000) return;
+                if (helperUp || !AdbActions.wirelessDebuggingOn(RouterService.this)) return;
+                if (prefs.way() == Prefs.WAY_HELPER && prefs.enabled() && prefs.paired()) {
+                    helperUntrusted = false;
+                    helperTries = 0;
+                    schedule(1500);
+                }
+            }
+        };
+        getContentResolver().registerContentObserver(Settings.Global.getUriFor("adb_wifi_enabled"), false,
+                adbObserver);
     }
 
     @Override
@@ -101,6 +154,7 @@ public class RouterService extends Service {
         } else if (ACTION_TONE.equals(action)) {
             worker.post(this::tone);
         }
+        deviceRetry = 0;
         schedule(100);
         return START_STICKY;
     }
@@ -119,6 +173,8 @@ public class RouterService extends Service {
                 new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1,
                 new Intent(this, RouterService.class).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent tone = PendingIntent.getService(this, 2,
+                new Intent(this, RouterService.class).setAction(ACTION_TONE), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_earphone)
                 .setContentTitle(prefs.enabled() ? "깃털 이어폰 켜짐" : "깃털 이어폰")
@@ -126,13 +182,23 @@ public class RouterService extends Service {
                 .setStyle(new Notification.BigTextStyle().bigText(notifText))
                 .setOngoing(true)
                 .setContentIntent(open);
-        if (prefs.enabled()) b.addAction(new Notification.Action.Builder(null, "끄기", stop).build());
+        if (prefs.enabled()) {
+            b.addAction(new Notification.Action.Builder(null, "확인 소리", tone).build());
+            b.addAction(new Notification.Action.Builder(null, "끄기", stop).build());
+        }
+        if (devAction) {
+            PendingIntent dev = PendingIntent.getActivity(this, 3,
+                    new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), PendingIntent.FLAG_IMMUTABLE);
+            b.addAction(new Notification.Action.Builder(null, "무선 디버깅 켜기", dev).build());
+        }
         return b.build();
     }
 
-    private void updateNotification(String text) {
+    /** @param kind 화면 표시용 상태 종류 (Prefs.STATUS_*) */
+    private void updateNotification(String kind, String text) {
         notifText = text;
         prefs.setLastStatus(text);
+        prefs.setStatusKind(kind);
         getSystemService(NotificationManager.class).notify(NID, buildNotification());
         sendBroadcast(new Intent(STATUS_CHANGED).setPackage(getPackageName()));
     }
@@ -144,21 +210,19 @@ public class RouterService extends Service {
         worker.postDelayed(applyTask, delayMs);
     }
 
-    /** 고른 앱(+테스트 소리용 이 앱)의 uid 목록 */
+    /** 고른 앱(+확인 소리용 이 앱)의 uid 목록 */
     private int[] targetUids(List<String> names) {
         PackageManager pm = getPackageManager();
         List<Integer> uids = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
         for (String pkg : prefs.targets()) {
             try {
                 ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
                 uids.add(ai.uid);
-                labels.add(pm.getApplicationLabel(ai).toString());
+                names.add(pm.getApplicationLabel(ai).toString());
             } catch (PackageManager.NameNotFoundException ignored) {
                 // 지워진 앱은 건너뜀
             }
         }
-        if (names != null) names.addAll(labels);
         if (!uids.isEmpty()) uids.add(Process.myUid());
         int[] out = new int[uids.size()];
         for (int i = 0; i < out.length; i++) out[i] = uids.get(i);
@@ -170,31 +234,65 @@ public class RouterService extends Service {
             applyInner();
         } catch (Throwable t) {
             L.w("apply crashed", t);
-            updateNotification("오류: " + t.getMessage());
+            updateNotification(Prefs.STATUS_WARN, "오류가 났어요: " + t.getMessage());
+        }
+    }
+
+    private AudioDeviceInfo pickDevice() {
+        return DevicePicker.pick(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS), prefs.deviceMode(),
+                prefs.excludedBt());
+    }
+
+    /** 앱 권한만으로 규칙 등록이 되는지 (결과는 저장해 두고 다시 씀) */
+    private boolean directOk() {
+        int cached = prefs.directOk();
+        if (cached >= 0) return cached == 1;
+        boolean ok = PolicyRouter.probeDirect(this);
+        prefs.setDirectOk(ok);
+        L.i("TESTRESULT probe direct=" + ok);
+        return ok;
+    }
+
+    /** 처음 보는 블루투스 기기가 차량처럼 보이면 '이어폰 아님'으로 빼 둠 (사용자가 다시 넣을 수 있음) */
+    private void autoExcludeCars() {
+        Set<String> seen = prefs.seenBt();
+        Set<String> ex = prefs.excludedBt();
+        boolean changed = false;
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            if (!DevicePicker.isBluetooth(d.getType())) continue;
+            String id = DevicePicker.btId(d);
+            if (!seen.add(id)) continue;
+            changed = true;
+            if (DevicePicker.looksLikeCar(d.getProductName())) {
+                ex.add(id);
+                L.i("TESTRESULT auto-excluded car bluetooth " + d.getProductName());
+            }
+        }
+        if (changed) {
+            prefs.setSeenBt(seen);
+            prefs.setExcludedBt(ex);
         }
     }
 
     private void applyInner() {
+        HelperClient helper = new HelperClient(prefs.helperToken(), prefs.helperPort());
         if (!prefs.enabled()) {
             direct.release();
-            if (prefs.way() == Prefs.WAY_HELPER) {
-                new HelperClient(prefs.helperToken(), prefs.helperPort()).set(0, null, new int[0]);
-            }
+            helper.set(0, null, new int[0]);
             L.i("TESTRESULT disabled");
-            updateNotification("꺼짐");
+            devAction = false;
+            updateNotification(Prefs.STATUS_OFF, "꺼짐");
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
             return;
         }
+        autoExcludeCars();
         List<String> names = new ArrayList<>();
         int[] uids = targetUids(names);
-        int mode = prefs.deviceMode();
         String appNames = names.isEmpty() ? "고른 앱 없음" : String.join("·", names);
 
         if (prefs.way() == Prefs.WAY_UNKNOWN) {
-            boolean ok = probeDirect();
-            prefs.setWay(ok ? Prefs.WAY_DIRECT : Prefs.WAY_HELPER);
-            L.i("TESTRESULT probe direct=" + ok);
+            prefs.setWay(directOk() ? Prefs.WAY_DIRECT : Prefs.WAY_HELPER);
         }
 
         if (prefs.way() == Prefs.WAY_DIRECT && prefs.probedSlots() == null && SlotRouter.supported()) {
@@ -207,60 +305,131 @@ public class RouterService extends Service {
         }
 
         if (prefs.way() == Prefs.WAY_DIRECT) {
-            AudioDeviceInfo dev = DevicePicker.pick(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS), mode,
-                    prefs.excludedBt());
-            PolicyRouter.Result r = direct.apply(getApplicationContext(), uids, dev, Looper.getMainLooper());
-            L.i("TESTRESULT way=direct result=" + r + " device=" + DevicePicker.label(dev));
-            if (!r.ok) {
-                direct.release();
-                if (probeDirect()) {
-                    // 권한 문제는 아님. 막 연결된 이어폰이 아직 준비 안 된 경우가 많아서 잠시 뒤 다시 시도함.
-                    updateNotification("이어폰 준비를 기다리는 중 (" + r.detail + ")");
-                    schedule(3000);
-                    return;
+            if (lastWay != Prefs.WAY_DIRECT && prefs.paired()) {
+                // 무선 디버깅 방식에서 바꾼 경우: 권한 서버에 남은 규칙을 지움 (서버는 켜 둠)
+                helper.set(0, null, new int[0]);
+            }
+            lastWay = Prefs.WAY_DIRECT;
+            devAction = false;
+            applyDirect(uids, appNames, null);
+            return;
+        }
+        lastWay = Prefs.WAY_HELPER;
+
+        // ── 무선 디버깅 권한 서버 방식 ──
+        if (helper.ping() != HelperProtocol.VERSION) {
+            helperUp = false;
+            String ensure = tryStartHelper();
+            L.i("TESTRESULT way=helper ensure=" + ensure);
+            if (!ensure.startsWith("OK")) {
+                String why;
+                String kind = Prefs.STATUS_WAIT;
+                boolean retry = false;
+                devAction = false;
+                if (ensure.contains("not paired")) {
+                    why = "처음 한 번 무선 디버깅 설정이 필요해요. 앱을 열어 주세요";
+                    kind = Prefs.STATUS_WARN;
+                } else if (ensure.contains("no wifi")) {
+                    why = "와이파이에 연결되면 권한 서버를 켜요";
+                } else if (ensure.contains("untrusted")) {
+                    why = "이 와이파이는 무선 디버깅이 허용되지 않았어요. 허용 창이 뜨면 '이 네트워크에서 항상 허용'을 눌러 주세요";
+                    devAction = true;
+                } else if (ensure.contains("wireless debugging off")) {
+                    why = "권한 서버를 켜려면 개발자 옵션에서 '무선 디버깅'을 한 번 켜 주세요";
+                    devAction = true;
+                } else if (ensure.contains("gave up")) {
+                    why = "권한 서버를 켜지 못했어요. 앱에서 다시 시도할 수 있어요";
+                    kind = Prefs.STATUS_WARN;
+                } else {
+                    why = "권한 서버를 켜지 못했어요. 잠시 뒤 다시 시도해요";
+                    retry = true;
                 }
-                updateNotification("직접 방식이 안 돼서 무선 디버깅 방식으로 바꿔요 (" + r.detail + ")");
-                prefs.setWay(Prefs.WAY_HELPER);
-            } else {
-                verifyAndReport(r, uids, appNames, dev, () -> {
+                // 그동안은 앱 권한 방식으로라도 동작
+                if (directOk()) {
+                    applyDirect(uids, appNames, why);
+                } else {
                     direct.release();
-                    L.i("TESTRESULT reregister " + direct.apply(getApplicationContext(), uids, dev,
-                            Looper.getMainLooper()));
-                });
+                    updateNotification(kind, why);
+                }
+                if (retry) schedule(30_000);
                 return;
             }
         }
-
-        // 무선 디버깅 권한 서버 방식
+        helperUp = true;
+        helperTries = 0;
+        devAction = false;
         direct.release();
-        String ensure = AdbActions.ensureHelper(this, true,
-                () -> updateNotification("와이파이에 연결되면 자동으로 시작해요"));
-        if (!ensure.startsWith("OK")) {
-            L.i("TESTRESULT way=helper ensure=" + ensure);
-            updateNotification(prefs.paired()
-                    ? "권한 서버를 켜지 못했어요. 앱을 열어 확인해 주세요 (" + ensure + ")"
-                    : "처음 한 번 무선 디버깅 설정이 필요해요. 앱을 열어 주세요");
-            return;
-        }
-        HelperClient helper = new HelperClient(prefs.helperToken(), prefs.helperPort());
         String slots = helper.slots();
         if (slots != null) prefs.setHelperSlots(slots.equals("-") ? "" : slots);
-        String res = helper.set(mode, prefs.excludedBt(), uids);
+        String res = helper.set(prefs.deviceMode(), prefs.excludedBt(), uids);
         L.i("TESTRESULT way=helper result=" + res);
-        AudioDeviceInfo dev = DevicePicker.pick(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS), mode,
-                prefs.excludedBt());
+        AudioDeviceInfo dev = pickDevice();
         if (res != null && res.startsWith("OK")) {
-            HelperClient hc = new HelperClient(prefs.helperToken(), prefs.helperPort());
             boolean fresh = res.contains("registered");
             verifyAndReport(new PolicyRouter.Result(true, fresh ? "registered" : "unchanged"), uids, appNames, dev,
-                    () -> L.i("TESTRESULT reregister " + hc.reapply()));
+                    () -> L.i("TESTRESULT reregister " + helper.reapply()), null);
         } else {
-            updateNotification("권한 서버 적용 실패: " + res);
+            updateNotification(Prefs.STATUS_WARN, "권한 서버 적용 실패: " + res);
+            schedule(10_000);
         }
     }
 
-    /** 이번 '오토가 먼저' 상황에서 이미 한 번 다시 등록했는지 */
-    private boolean reRegistered;
+    /** 권한 서버를 켜 봄. 같은 와이파이에서는 3번까지만, 허용 안 된 와이파이에서는 다시 시도하지 않음. */
+    private String tryStartHelper() {
+        if (!prefs.paired()) return "FAIL not paired";
+        Network net = AdbActions.wifiNetwork(this, true);
+        if (net == null) return "FAIL no wifi";
+        if (!net.equals(helperNet)) {
+            helperNet = net;
+            helperTries = 0;
+            helperUntrusted = false;
+        }
+        if (helperUntrusted) return "FAIL untrusted network";
+        if (helperTries >= 3) return "FAIL gave up";
+        helperTries++;
+        updateNotification(Prefs.STATUS_WAIT, "권한 서버를 켜는 중…");
+        String r = AdbActions.ensureHelper(this, false);
+        if (r.contains("untrusted")) helperUntrusted = true;
+        return r;
+    }
+
+    /**
+     * 앱 권한 방식으로 적용.
+     *
+     * @param note 권한 서버 대신 동작 중일 때 덧붙일 설명 (없으면 null)
+     */
+    private void applyDirect(int[] uids, String appNames, String note) {
+        AudioDeviceInfo dev = pickDevice();
+        PolicyRouter.Result r = direct.apply(getApplicationContext(), uids, dev, Looper.getMainLooper());
+        L.i("TESTRESULT way=direct result=" + r + " device=" + DevicePicker.label(dev));
+        if (!r.ok) {
+            direct.release();
+            boolean permissionOk = PolicyRouter.probeDirect(this);
+            if (permissionOk && deviceRetry < MAX_DEVICE_RETRY) {
+                // 권한 문제는 아님. 막 연결된 이어폰이 아직 준비 안 된 경우가 많아서 잠시 뒤 다시 시도함
+                deviceRetry++;
+                updateNotification(Prefs.STATUS_WAIT, "이어폰 준비를 기다리는 중…");
+                schedule(3000);
+                return;
+            }
+            if (!permissionOk) {
+                prefs.setDirectOk(false);
+                if (note == null) {
+                    prefs.setWay(Prefs.WAY_HELPER);
+                    updateNotification(Prefs.STATUS_WARN, "이 폰은 무선 디버깅 설정이 필요해요. 앱을 열어 주세요");
+                    return;
+                }
+                updateNotification(Prefs.STATUS_WAIT, note);
+                return;
+            }
+            updateNotification(Prefs.STATUS_WARN, "이어폰으로 보내지 못했어요. 이어폰을 다시 연결해 보세요");
+            return;
+        }
+        verifyAndReport(r, uids, appNames, dev, () -> {
+            direct.release();
+            L.i("TESTRESULT reregister " + direct.apply(getApplicationContext(), uids, dev, Looper.getMainLooper()));
+        }, note);
+    }
 
     /**
      * 우리 규칙이 실제로 이기는지 확인함. 안드로이드 오토가 우리보다 먼저 규칙을 등록했으면 오토가 이김.
@@ -268,10 +437,16 @@ public class RouterService extends Service {
      * 오토가 다시 연결되면 오토 규칙이 우리 뒤로 가서 자동으로 적용됨.
      */
     private void verifyAndReport(PolicyRouter.Result r, int[] uids, String appNames, AudioDeviceInfo dev,
-                                 Runnable reRegister) {
-        if (dev == null || uids.length == 0) {
+                                 Runnable reRegister, String note) {
+        String suffix = note == null ? "" : "\n" + note + " (그동안은 기본 방식으로 동작해요)";
+        if (uids.length == 0) {
             reRegistered = false;
-            updateNotification(describe(appNames, dev));
+            updateNotification(Prefs.STATUS_WARN, "이어폰으로 보낼 앱을 골라 주세요" + suffix);
+            return;
+        }
+        if (dev == null) {
+            reRegistered = false;
+            updateNotification(Prefs.STATUS_IDLE, "이어폰을 연결하면 " + appNames + " 소리를 이어폰으로 보내요. 지금은 차(또는 폰)로 나와요" + suffix);
             return;
         }
         if (r.detail.startsWith("registered")) reRegistered = true; // 방금 새로 등록했으면 또 할 필요 없음
@@ -279,7 +454,7 @@ public class RouterService extends Service {
         L.i("TESTRESULT verify routed=" + routed + " want=" + dev.getType());
         if (routed == dev.getType()) {
             reRegistered = false;
-            updateNotification(describe(appNames, dev));
+            updateNotification(Prefs.STATUS_OK, appNames + " → " + DevicePicker.label(dev) + suffix);
             return;
         }
         if (!reRegistered) {
@@ -288,15 +463,14 @@ public class RouterService extends Service {
             routed = probeRoute();
             L.i("TESTRESULT verify-after-reregister routed=" + routed);
             if (routed == dev.getType()) {
-                updateNotification(describe(appNames, dev));
+                updateNotification(Prefs.STATUS_OK, appNames + " → " + DevicePicker.label(dev) + suffix);
                 return;
             }
         }
         L.i("TESTRESULT verify=aa_first");
-        updateNotification("안드로이드 오토가 이어폰보다 먼저 연결돼서 아직 차로 나가요. "
-                + "오토를 한 번 다시 연결하면(차 화면에서 연결 해제 후 다시 연결) 바로 "
-                + DevicePicker.label(dev) + "로 바뀌어요. 다음부터는 이어폰을 먼저 연결하고 시동을 켜 주세요.");
-        schedule(10000);
+        updateNotification(Prefs.STATUS_WAIT, "오토가 이어폰보다 먼저 연결돼서 지금은 차로 나와요. "
+                + "오토 연결을 한 번 끊었다 다시 연결하면 " + DevicePicker.label(dev) + "로 바뀌어요" + suffix);
+        schedule(10_000);
     }
 
     /** 이 앱에서 소리 없는 짧은 소리를 내 보고 실제로 어느 기기로 나가는지 확인 */
@@ -330,24 +504,6 @@ public class RouterService extends Service {
         return type;
     }
 
-    private String describe(String appNames, AudioDeviceInfo dev) {
-        if (dev == null) return appNames + " · 이어폰을 연결하면 이어폰으로 보내요";
-        return appNames + " → " + DevicePicker.label(dev);
-    }
-
-    /** 앱 권한만으로 규칙 등록이 되는지 확인 (이 앱 소리만 폰 스피커로 보내 보고 바로 지움) */
-    private boolean probeDirect() {
-        AudioDeviceInfo speaker = DevicePicker.pick(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS),
-                DevicePicker.MODE_SPEAKER_TEST, null);
-        if (speaker == null) return false;
-        PolicyRouter probe = new PolicyRouter();
-        PolicyRouter.Result r = probe.apply(getApplicationContext(), new int[]{Process.myUid()}, speaker,
-                Looper.getMainLooper());
-        probe.release();
-        L.i("probe: " + r);
-        return r.ok;
-    }
-
     /** 확인용 소리 (도-미-솔). 이 앱도 규칙에 들어 있어서, 규칙이 통하면 이어폰에서 들림. */
     private void tone() {
         int rate = 48000;
@@ -370,21 +526,28 @@ public class RouterService extends Service {
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .setBufferSizeInBytes(pcm.length * 2)
                 .build();
-        t.write(pcm, 0, pcm.length);
-        t.play();
         try {
+            t.write(pcm, 0, pcm.length);
+            t.play();
             Thread.sleep(400);
             AudioDeviceInfo routed = t.getRoutedDevice();
             L.i("TESTRESULT tone routed=" + (routed == null ? -1 : routed.getType()));
             Thread.sleep(600);
-        } catch (InterruptedException ignored) {
+        } catch (Exception e) {
+            L.w("tone failed", e);
+        } finally {
+            t.release();
         }
-        t.release();
     }
 
     @Override
     public void onDestroy() {
         am.unregisterAudioDeviceCallback(deviceCallback);
+        getContentResolver().unregisterContentObserver(adbObserver);
+        try {
+            getSystemService(ConnectivityManager.class).unregisterNetworkCallback(wifiCallback);
+        } catch (Exception ignored) {
+        }
         direct.release();
         workerThread.quitSafely();
         super.onDestroy();

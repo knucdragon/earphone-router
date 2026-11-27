@@ -130,6 +130,11 @@ public class AppPickerActivity extends Activity {
         };
         list.setAdapter(adapter);
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        android.widget.Button done = Ui.button(this, "완료", true);
+        ((LinearLayout.LayoutParams) done.getLayoutParams()).bottomMargin = Ui.dp(this, 12);
+        ((LinearLayout.LayoutParams) done.getLayoutParams()).topMargin = Ui.dp(this, 4);
+        done.setOnClickListener(v -> finish());
+        root.addView(done);
         frame.addView(root);
         setContentView(frame);
 

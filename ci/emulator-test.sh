@@ -40,6 +40,8 @@ fakeaa_stop() { adb shell "pkill -f fakeaa" || adb shell "killall fakeaa" || tru
 send() { adb shell am broadcast -n $APP/.TestReceiver "$@"; }
 
 adb logcat -c
+# 처음 설정 안내는 화면 캡처 단계에서 따로 확인 (테스트 단계에서는 바로 메인 화면이 뜨게)
+send --es cmd onboarded --ez on true
 
 phase P0_baseline
 adb shell am start-foreground-service -n $A/com.feather.testplayer.PlayerService
@@ -90,12 +92,26 @@ sleep 3
 send --es cmd helper --es targets $A --ei mode 9 --es token citoken123 --ei port 47231
 sleep 14
 snap P6
+# 권한 서버가 adbd 묶음(cgroup)에서 빠져나왔는지 (무선 디버깅을 꺼도 살아남는 조건)
+HP=$(adb shell pidof feather_earphone | tr -d '\r' | awk '{print $1}')
+AP=$(adb shell pidof adbd | tr -d '\r' | awk '{print $1}')
+{ echo "helper_pid=$HP"; echo "adbd_pid=$AP"; echo "--- helper"; adb shell cat /proc/$HP/cgroup; echo "--- adbd"; adb shell cat /proc/$AP/cgroup; } > "$OUT/cgroup.txt" 2>&1
 
 phase P7_helper_then_aa_restarted
 fakeaa_stop
 fakeaa_start
 sleep 14
 snap P7
+
+phase P7b_helper_down_fallback
+# 권한 서버가 꺼진 상황(재부팅 직후 와이파이 없음 등): 앱 권한 방식으로 대신 동작해야 함
+adb shell "pkill -f feather_earphone" || true
+sleep 2
+send --es cmd helper --es targets $A --ei mode 9 --es token citoken123 --ei port 47231
+sleep 8
+fakeaa_stop
+fakeaa_start
+sleep 14
 
 phase P8_tone
 send --es cmd tone
@@ -137,28 +153,41 @@ phase P9_screens
 SIZE=$(adb shell wm size | tail -n1 | awk '{print $NF}' | tr -d '\r')
 W=${SIZE%x*}; H=${SIZE#*x}
 X=$((W/2)); Y1=$((H*80/100)); Y2=$((H*25/100))
-# 화면 캡처 (디자인 확인용): 메인 → 아래로 스크롤 → 앱 고르기
+cap() { adb exec-out screencap -p > "$OUT/$1.png"; }
+# 1) 처음 설정 안내 화면들
 adb shell am start -n $APP/.MainActivity
 sleep 4
-adb exec-out screencap -p > "$OUT/screen_1_main.png"
+for pg in welcome notify battery apps check done; do
+  send --es cmd page --es name $pg
+  if [ "$pg" = "check" ]; then sleep 6; else sleep 3; fi
+  cap "screen_o_$pg"
+done
+# 2) 메인 화면 (접힘) → 자세한 설정 펼침 → 스크롤
+adb shell am start -n $APP/.MainActivity --activity-clear-top
+sleep 4
+cap screen_1_main
+adb shell am start -n $APP/.MainActivity --activity-clear-top --ez expand true
+sleep 3
 adb shell input swipe $X $Y1 $X $Y2 400
 sleep 2
-adb exec-out screencap -p > "$OUT/screen_2_main_scrolled.png"
+cap screen_2_main_advanced
 adb shell input swipe $X $Y1 $X $Y2 400
 sleep 2
-adb exec-out screencap -p > "$OUT/screen_3_main_bottom.png"
+cap screen_3_main_bottom
+adb shell input swipe $X $Y2 $X $Y1 300
 adb shell input swipe $X $Y2 $X $Y1 300
 adb shell input swipe $X $Y2 $X $Y1 300
 sleep 1
+# 3) 앱 고르기
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb pull /sdcard/ui.xml "$OUT/ui_main.xml" >/dev/null 2>&1
 XY=$(python3 ci/find_text.py "$OUT/ui_main.xml" "+ 앱 추가")
-if [ -n "$XY" ]; then adb shell input tap $XY; sleep 3; adb exec-out screencap -p > "$OUT/screen_4_picker.png"; adb shell input keyevent 4; sleep 1; fi
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-adb pull /sdcard/ui.xml "$OUT/ui_main2.xml" >/dev/null 2>&1
-XY=$(python3 ci/find_text.py "$OUT/ui_main2.xml" "무선 디버깅 설정")
-if [ -z "$XY" ]; then adb shell input swipe $X $Y1 $X $Y2 400; sleep 1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_main3.xml" >/dev/null 2>&1; XY=$(python3 ci/find_text.py "$OUT/ui_main3.xml" "무선 디버깅 설정"); fi
-if [ -n "$XY" ]; then adb shell input tap $XY; sleep 3; adb exec-out screencap -p > "$OUT/screen_5_setup.png"; fi
+[ -z "$XY" ] && XY=$(python3 ci/find_text.py "$OUT/ui_main.xml" "앱 고르기")
+if [ -n "$XY" ]; then adb shell input tap $XY; sleep 3; cap screen_4_picker; adb shell input keyevent 4; sleep 1; fi
+# 4) 무선 디버깅 설정
+send --es cmd setup
+sleep 4
+cap screen_5_setup
 
 phase P9_end
 adb shell cat /data/local/tmp/fakeaa.log > "$OUT/fakeaa.log" 2>&1 || true

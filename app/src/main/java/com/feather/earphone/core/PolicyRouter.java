@@ -139,6 +139,20 @@ public final class PolicyRouter {
         return (Integer) m.invoke(null, policy);
     }
 
+    /** 앱 권한만으로 규칙 등록이 되는지 확인 (이 앱 소리만 폰 스피커로 보내 보고 바로 지움) */
+    public static boolean probeDirect(Context ctx) {
+        AudioManager am = ctx.getSystemService(AudioManager.class);
+        AudioDeviceInfo speaker = DevicePicker.pick(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS),
+                DevicePicker.MODE_SPEAKER_TEST, null);
+        if (speaker == null) return false;
+        PolicyRouter probe = new PolicyRouter();
+        Result r = probe.apply(ctx.getApplicationContext(), new int[]{android.os.Process.myUid()}, speaker,
+                Looper.getMainLooper());
+        probe.release();
+        L.i("probe: " + r);
+        return r.ok;
+    }
+
     /** 권한 서버처럼 Context가 없을 때 쓰는 출력 기기 목록. */
     public static AudioDeviceInfo[] outputDevicesStatic() {
         try {

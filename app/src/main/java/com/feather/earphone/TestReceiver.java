@@ -50,6 +50,22 @@ public class TestReceiver extends BroadcastReceiver {
                 }).start();
                 break;
             }
+            case "onboarded":
+                p.setOnboarded(intent.getBooleanExtra("on", true));
+                break;
+            case "page": {
+                // 화면 캡처용: 처음 설정 안내의 한 화면을 바로 띄움 (앱이 앞에 떠 있을 때만 가능)
+                Intent i = new Intent(context, OnboardingActivity.class)
+                        .putExtra(OnboardingActivity.EXTRA_PAGE, intent.getStringExtra("name"))
+                        .putExtra(OnboardingActivity.EXTRA_PREVIEW, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                context.startActivity(i);
+                break;
+            }
+            case "setup": {
+                context.startActivity(new Intent(context, SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            }
             case "tone":
                 RouterService.playTone(context);
                 break;

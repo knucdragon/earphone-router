@@ -46,6 +46,7 @@ public final class RouterServer {
         final String token = args[0];
         final int port = Integer.parseInt(args[1]);
         testMode = args.length > 2 && args[2].equals("test");
+        escapeAdbdGroup();
         Looper.prepareMainLooper();
         main = new Handler(Looper.getMainLooper());
 
@@ -66,6 +67,7 @@ public final class RouterServer {
             Set<Integer> present = new HashSet<>();
             for (AudioDeviceInfo d : PolicyRouter.outputDevicesStatic()) present.add(d.getType());
             SLOTS.init(SlotRouter.earphoneTypes(), present);
+            for (int type : SlotRouter.earphoneTypes()) if (!present.contains(type)) TRIED.add(type);
         }
         L.i("helper: slots=" + SLOTS.capability());
 
@@ -84,6 +86,30 @@ public final class RouterServer {
 
         main.post(RouterServer::tick);
         Looper.loop();
+    }
+
+    /**
+     * 무선 디버깅을 끄면 시스템이 adbd를 멈추면서 adbd 묶음(cgroup)에 든 프로세스를 모두 정리함.
+     * 그 묶음에서 빠져나와야 무선 디버깅을 꺼도 계속 돌아감. (실행 명령에서도 한 번 하고, 여기서 한 번 더 함)
+     */
+    private static void escapeAdbdGroup() {
+        String pid = String.valueOf(android.os.Process.myPid());
+        StringBuilder done = new StringBuilder();
+        for (String f : new String[]{"/acct/cgroup.procs", "/sys/fs/cgroup/cgroup.procs", "/dev/cg2_bpf/cgroup.procs"}) {
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                o.write((pid + "\n").getBytes(StandardCharsets.UTF_8));
+                done.append(f).append(' ');
+            } catch (Throwable ignored) {
+                // 기기마다 있는 곳이 다름
+            }
+        }
+        String now = "";
+        try {
+            now = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("/proc/self/cgroup")),
+                    StandardCharsets.UTF_8).trim().replace('\n', ';');
+        } catch (Throwable ignored) {
+        }
+        L.i("helper: cgroup moved=[" + done.toString().trim() + "] now=" + now);
     }
 
     private static void handle(Socket s, String token) throws Exception {
@@ -161,6 +187,7 @@ public final class RouterServer {
             } else if (line.equals("STOP")) {
                 main.post(() -> {
                     ROUTER.release();
+                    SLOTS.release();
                     L.i("helper: stopped by app");
                     System.exit(0);
                 });
@@ -185,7 +212,13 @@ public final class RouterServer {
         } else {
             dev = DevicePicker.pick(outs, mode, excluded);
         }
-        boolean viaSlot = SLOTS.route(dev == null ? null : dev.getType(), uids);
+        // 블루투스 기기가 둘 이상이면(차량 블루투스 + 이어폰 등) 종류만으로는 어느 기기인지 못 가리므로
+        // 대기 규칙 대신 그 기기를 콕 집어 등록함
+        int btCount = 0;
+        for (AudioDeviceInfo d : outs) if (DevicePicker.isBluetooth(d.getType())) btCount++;
+        Integer slotType = dev == null ? null
+                : (DevicePicker.isBluetooth(dev.getType()) && btCount > 1 ? null : dev.getType());
+        boolean viaSlot = SLOTS.route(slotType, uids);
         PolicyRouter.Result r = viaSlot
                 ? ROUTER.apply(null, new int[0], null, Looper.getMainLooper())
                 : ROUTER.apply(null, uids, dev, Looper.getMainLooper());
@@ -201,9 +234,32 @@ public final class RouterServer {
 
     private static String lastHow = "";
 
+    /** 대기 규칙을 아직 시도하지 않은(또는 다시 빠진) 이어폰 종류 */
+    private static final Set<Integer> TRIED = new HashSet<>();
+
     /** 이어폰을 꽂거나 뺐을 때를 위해 2초마다 다시 확인 */
     private static void tick() {
         try {
+            // 앱이 지워지거나 업데이트되면(APK가 바뀌면) 규칙을 지우고 끝냄. 업데이트면 앱이 새 서버를 띄움
+            String apk = System.getProperty("java.class.path", "");
+            if (!apk.isEmpty() && !new java.io.File(apk.split(":")[0]).exists()) {
+                L.i("helper: app removed or updated, exiting");
+                ROUTER.release();
+                SLOTS.release();
+                System.exit(0);
+                return;
+            }
+            if (!testMode && SlotRouter.supported()) {
+                // 처음엔 꽂혀 있어서 대기 규칙을 못 만든 종류는, 빠진 뒤에 한 번 더 시도
+                Set<Integer> present = new HashSet<>();
+                for (AudioDeviceInfo d : PolicyRouter.outputDevicesStatic()) present.add(d.getType());
+                TRIED.removeAll(present);
+                for (int type : SlotRouter.earphoneTypes()) {
+                    if (present.contains(type) || SLOTS.find(type) != null || TRIED.contains(type)) continue;
+                    TRIED.add(type);
+                    SLOTS.init(new int[]{type}, present);
+                }
+            }
             applyNow();
         } catch (Throwable t) {
             L.w("helper: tick failed", t);

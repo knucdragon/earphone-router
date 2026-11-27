@@ -40,7 +40,6 @@ public final class SlotRouter {
     }
 
     private final List<Slot> slots = new ArrayList<>();
-    private String capability = "";
 
     public static boolean supported() {
         if (Build.VERSION.SDK_INT < 35) return false;
@@ -68,11 +67,7 @@ public final class SlotRouter {
      * 나중에 빠지면 쓸 수 없게 되므로 제외).
      */
     public synchronized void init(int[] types, Set<Integer> presentTypes) {
-        if (!supported()) {
-            capability = "unsupported";
-            return;
-        }
-        StringBuilder cap = new StringBuilder();
+        if (!supported()) return;
         for (int type : types) {
             if (presentTypes.contains(type) || find(type) != null) continue;
             Slot s = new Slot(type);
@@ -94,15 +89,12 @@ public final class SlotRouter {
                     s.policy = policy;
                     s.mix = mix;
                     slots.add(s);
-                    if (cap.length() > 0) cap.append(',');
-                    cap.append(type);
                 }
                 L.i("slot: register type=" + type + " result=" + res);
             } catch (Throwable t) {
                 L.w("slot: register failed type=" + type, t);
             }
         }
-        capability = cap.toString();
     }
 
     /** 등록한 대기 규칙을 모두 지움 */
@@ -134,7 +126,12 @@ public final class SlotRouter {
 
     /** 대기 규칙이 등록된 이어폰 종류 (쉼표 구분) */
     public synchronized String capability() {
-        return capability;
+        StringBuilder cap = new StringBuilder();
+        for (Slot sl : slots) {
+            if (cap.length() > 0) cap.append(',');
+            cap.append(sl.type);
+        }
+        return cap.toString();
     }
 
     public synchronized Slot find(int type) {

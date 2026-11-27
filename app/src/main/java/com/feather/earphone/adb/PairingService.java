@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 
+import com.feather.earphone.MainActivity;
 import com.feather.earphone.R;
 import com.feather.earphone.RouterService;
 import com.feather.earphone.SetupActivity;
@@ -33,6 +34,9 @@ public class PairingService extends Service {
     private static final String CHANNEL = "pairing";
     private static final int NID = 21;
 
+    /** 설정 화면에 보여 줄 지금 단계 (null이면 시작 전) */
+    public static volatile String state;
+
     private AdbMdns mdns;
     private volatile String host = "127.0.0.1";
     private volatile int port = -1;
@@ -49,20 +53,27 @@ public class PairingService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACTION_START : intent.getAction();
-        foreground(searching());
         if (ACTION_STOP.equals(action)) {
+            state = null;
             finish(null);
             return START_NOT_STICKY;
         }
         if (ACTION_CODE.equals(action)) {
+            foreground(simple("페어링하는 중…", false));
             Bundle r = RemoteInput.getResultsFromIntent(intent);
             CharSequence code = r == null ? null : r.getCharSequence(KEY_CODE);
             if (code != null && !busy) {
                 busy = true;
                 String c = code.toString().trim();
                 new Thread(() -> pairAndLaunch(c), "pairing").start();
+            } else if (!busy) {
+                notifyNow(askCode());
             }
             return START_NOT_STICKY;
+        }
+        foreground(searching());
+        if (state == null || state.startsWith("실패") || state.equals("완료")) {
+            state = "'페어링 코드로 기기 페어링' 창을 기다리는 중";
         }
         startDiscovery();
         return START_NOT_STICKY;
@@ -75,13 +86,17 @@ public class PairingService extends Service {
                 port = p;
                 if (addr != null) host = addr.getHostAddress();
                 L.i("pairing: found port " + p);
-                notifyNow(askCode());
+                if (!busy) {
+                    state = "코드 입력 준비됨 — 알림창의 '코드 입력'에 6자리를 넣어 주세요";
+                    notifyNow(askCode());
+                }
             }
         });
         mdns.start();
     }
 
     private void pairAndLaunch(String code) {
+        state = "페어링하는 중…";
         notifyNow(simple("페어링하는 중…", false));
         try {
             Exception last = null;
@@ -96,6 +111,7 @@ public class PairingService extends Service {
                 }
             }
             if (!paired) throw last != null ? last : new IllegalStateException("pair failed");
+            state = "페어링 완료. 권한 서버를 켜는 중…";
             notifyNow(simple("페어링 완료. 권한 서버를 켜는 중…", false));
             boolean connected = false;
             for (int i = 0; i < 5 && !connected; i++) {
@@ -108,18 +124,31 @@ public class PairingService extends Service {
             }
             if (!connected) throw last != null ? last : new IllegalStateException("connect failed");
             String res = AdbActions.launchHelper(this);
+            if (!res.startsWith("OK")) throw new IllegalStateException(res);
+            // 무선 디버깅은 다시 꺼 둠 (서버는 계속 돌아감). 이 폰이 같이 끄면 켜 둔 채로 둠
+            String settled = AdbActions.settle(this);
             try {
                 AdbManager.get(this).disconnect();
             } catch (Exception ignored) {
             }
-            if (!res.startsWith("OK")) throw new IllegalStateException(res);
             new Prefs(this).setWay(Prefs.WAY_HELPER);
             RouterService.refresh(this);
-            finish("준비 완료! 이제 재부팅해도 자동으로 켜져요.");
+            state = "완료";
+            finish(settled.startsWith("off")
+                    ? "설정 완료! 무선 디버깅은 다시 꺼 뒀어요. 재부팅해도 와이파이에 연결되면 알아서 켜져요."
+                    : "설정 완료! 이 폰은 무선 디버깅을 켜 둬야 해서 켜 둔 채로 뒀어요. 재부팅해도 알아서 켜져요.");
         } catch (Exception e) {
             L.w("pairing failed", e);
             busy = false;
-            notifyNow(askCodeWithError("실패: " + e.getMessage() + " — 새 코드를 다시 입력해 주세요"));
+            boolean paired = new Prefs(this).paired();
+            String why = paired ? "권한 서버를 켜지 못했어요. 앱의 '권한 서버 켜기'를 눌러 주세요"
+                    : "코드가 틀렸거나 시간이 지났어요. 새 코드를 다시 입력해 주세요";
+            state = "실패: " + why;
+            if (paired) {
+                finish(why);
+            } else {
+                notifyNow(askCodeWithError(why));
+            }
         }
     }
 
@@ -131,7 +160,11 @@ public class PairingService extends Service {
         sendBroadcast(new Intent(DONE).setPackage(getPackageName()));
         stopForeground(STOP_FOREGROUND_REMOVE);
         if (message != null) {
-            getSystemService(NotificationManager.class).notify(NID + 1, simple(message, true));
+            PendingIntent openMain = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class),
+                    PendingIntent.FLAG_IMMUTABLE);
+            getSystemService(NotificationManager.class).notify(NID + 1,
+                    base().setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
+                            .setContentIntent(openMain).setAutoCancel(true).build());
         }
         stopSelf();
     }
@@ -157,9 +190,16 @@ public class PairingService extends Service {
                 .setContentIntent(open);
     }
 
+    private Notification.Action stopAction() {
+        PendingIntent stop = PendingIntent.getService(this, 8,
+                new Intent(this, PairingService.class).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Action.Builder(null, "그만하기", stop).build();
+    }
+
     private Notification searching() {
-        return base().setContentText("무선 디버깅 → '페어링 코드로 기기 페어링'을 눌러 주세요")
-                .setOngoing(true).build();
+        String t = "개발자 옵션 → 무선 디버깅 → '페어링 코드로 기기 페어링'을 눌러 주세요";
+        return base().setContentText(t).setStyle(new Notification.BigTextStyle().bigText(t))
+                .setOngoing(true).addAction(stopAction()).build();
     }
 
     private Notification simple(String text, boolean autoCancel) {
@@ -179,7 +219,7 @@ public class PairingService extends Service {
         Notification.Action action = new Notification.Action.Builder(null, "코드 입력", pi)
                 .addRemoteInput(input).build();
         return base().setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
-                .setOngoing(true).addAction(action).build();
+                .setOngoing(true).addAction(action).addAction(stopAction()).build();
     }
 
     @Override

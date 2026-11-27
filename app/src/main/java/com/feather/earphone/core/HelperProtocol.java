@@ -12,7 +12,7 @@ package com.feather.earphone.core;
  */
 public final class HelperProtocol {
     /** 권한 서버 코드가 바뀌면 올림. 앱이 버전이 다르면 서버를 다시 띄움. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     private HelperProtocol() {}
 }

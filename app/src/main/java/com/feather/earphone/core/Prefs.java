@@ -19,6 +19,15 @@ public final class Prefs {
     /** 무선 디버깅으로 띄운 권한 서버를 쓰는 경우 */
     public static final int WAY_HELPER = 2;
 
+    /** 화면에 보여 줄 상태 종류 */
+    public static final String STATUS_OK = "ok";
+    public static final String STATUS_IDLE = "idle";
+    public static final String STATUS_WAIT = "wait";
+    public static final String STATUS_WARN = "warn";
+    public static final String STATUS_OFF = "off";
+    /** 무선 디버깅을 사용자가 켜 줘야 하는 상태 (알림에 바로가기 버튼) */
+    public static final String STATUS_DEV_SETTINGS = "dev";
+
     private final SharedPreferences sp;
 
     public Prefs(Context context) {
@@ -89,6 +98,25 @@ public final class Prefs {
     /** 대기 규칙 지원 여부 미리 확인한 결과 (앱 권한 방식에서 확인) */
     public String probedSlots() { return sp.getString("probedSlots", null); }
     public void setProbedSlots(String v) { sp.edit().putString("probedSlots", v).apply(); }
+
+    public String statusKind() { return sp.getString("statusKind", STATUS_OFF); }
+    public void setStatusKind(String v) { sp.edit().putString("statusKind", v).apply(); }
+
+    /** 앱 권한만으로 규칙 등록 가능 여부: -1 모름, 0 안 됨, 1 됨 */
+    public int directOk() { return sp.getInt("directOk", -1); }
+    public void setDirectOk(boolean v) { sp.edit().putInt("directOk", v ? 1 : 0).apply(); }
+
+    /** 처음 설정 안내를 마쳤는지 */
+    public boolean onboarded() { return sp.getBoolean("onboarded", false); }
+    public void setOnboarded(boolean v) { sp.edit().putBoolean("onboarded", v).apply(); }
+
+    /** 한 번이라도 본 블루투스 기기 (차량으로 보이면 처음 볼 때만 자동으로 뺌) */
+    public Set<String> seenBt() { return new HashSet<>(sp.getStringSet("seenBt", new HashSet<>())); }
+    public void setSeenBt(Set<String> v) { sp.edit().putStringSet("seenBt", new HashSet<>(v)).apply(); }
+
+    /** 이 폰은 무선 디버깅을 끄면 권한 서버도 같이 꺼져서 켜 둬야 하는지 */
+    public boolean keepAdbOn() { return sp.getBoolean("keepAdbOn", false); }
+    public void setKeepAdbOn(boolean v) { sp.edit().putBoolean("keepAdbOn", v).apply(); }
 
     public String lastStatus() { return sp.getString("status", ""); }
     public void setLastStatus(String s) { sp.edit().putString("status", s).apply(); }

@@ -22,6 +22,7 @@ EXPECT = {
     "P5b_no_earphone": (25, 25, "result=OK cleared"),
     "P6_helper_after_aa": (25, 25, "verify=aa_first"),
     "P7_helper_then_aa_restarted": (2, 25, "verify routed=2"),
+    "P7b_helper_down_fallback": (2, 25, "ensure=FAIL"),
     "Q1_aa_no_earphone": (25, 25, None),
     "Q2_earphone_after_aa": (2, 25, "active=true result=0"),
     "Q3_earphone_removed": (25, 25, "active=false result=0"),
@@ -37,6 +38,7 @@ DESC = {
     "P5b_no_earphone": "이어폰이 없으면 고른 앱도 차(오토)로 나감",
     "P6_helper_after_aa": "[무선 디버깅] 오토가 먼저 연결된 뒤 켬 → 감지·안내",
     "P7_helper_then_aa_restarted": "[무선 디버깅] 오토 다시 연결 → 자동 적용",
+    "P7b_helper_down_fallback": "[무선 디버깅] 권한 서버가 꺼져 있으면 기본 방식으로 대신 동작",
     "Q1_aa_no_earphone": "[대기 규칙] 오토 연결, 이어폰 없음 → 고른 앱도 차로",
     "Q2_earphone_after_aa": "[대기 규칙] 오토 연결 뒤에 이어폰 연결 → 자동으로 이어폰",
     "Q3_earphone_removed": "[대기 규칙] 이어폰 분리 → 다시 차로",
@@ -68,7 +70,7 @@ def parse(path):
             if m:
                 route[phase].setdefault((m.group(1), m.group(2)), []).append(int(m.group(3)))
                 continue
-            m = re.search(r"(TESTRESULT .*|FAKEAA.*registered.*|helper: (started|apply|slots|sim).*|slot: .*|probe: .*)", line)
+            m = re.search(r"(TESTRESULT .*|FAKEAA.*registered.*|helper: (started|apply|slots|sim|cgroup).*|slot: .*|probe: .*)", line)
             if m:
                 notes[phase].append(m.group(1).strip())
     return route, notes
@@ -108,9 +110,17 @@ def report(folder, api):
         passed[ph] = ok
         nt = "-" if note is None else ("맞음" if noted else "없음")
         out.append(f"| {ph.split('_')[0]} | {desc} | {name(ar)} | {name(ap)} | {name(br)} | {nt} | {'통과' if ok else '실패'} |")
+    cg = os.path.join(folder, "cgroup.txt")
+    if os.path.exists(cg):
+        txt = open(cg, errors="replace").read()
+        m = re.search(r"adbd_pid=(\d+)", txt)
+        helper_part = txt.split("--- helper")[-1].split("--- adbd")[0] if "--- helper" in txt else ""
+        ok = bool(helper_part.strip()) and not (m and f"pid_{m.group(1)}" in helper_part)
+        passed["cgroup"] = ok
+        out.append(f"| cgroup | 권한 서버가 adbd 묶음에서 빠져나옴 (무선 디버깅을 꺼도 유지) | - | - | - | - | {'통과' if ok else '실패'} |")
     out.append("")
     out.append("<details><summary>단계별 기록</summary>\n")
-    for ph in list(EXPECT) + ["P8_tone", "Q0_standby_setup"]:
+    for ph in list(EXPECT) + ["P8_tone", "Q0_standby_setup", "P9_screens"]:
         n = notes.get(ph, [])
         if n:
             out.append(f"- **{ph}**")

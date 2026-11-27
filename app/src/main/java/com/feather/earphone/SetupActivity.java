@@ -1,12 +1,19 @@
 package com.feather.earphone;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -18,11 +25,25 @@ import com.feather.earphone.core.HelperClient;
 import com.feather.earphone.core.HelperProtocol;
 import com.feather.earphone.core.Prefs;
 
-/** 무선 디버깅 권한 서버 최초 설정 (처음 한 번만) */
+/**
+ * 무선 디버깅 설정 (처음 한 번만). 단계마다 자동으로 확인해서 다 된 단계는 접고 다음 단계만 펼쳐 보여 줌.
+ * 개발자 옵션 → 와이파이 → 페어링 → 권한 서버
+ */
 public class SetupActivity extends Activity {
     private LinearLayout root;
     private Prefs prefs;
     private volatile Boolean helperUp;
+    private volatile boolean starting;
+    private String startError;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private String lastSignature = "";
+    private final Runnable poll = new Runnable() {
+        @Override
+        public void run() {
+            checkHelper();
+            ui.postDelayed(this, 2000);
+        }
+    };
     private final BroadcastReceiver done = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -50,12 +71,13 @@ public class SetupActivity extends Activity {
     protected void onResume() {
         super.onResume();
         registerReceiver(done, new IntentFilter(PairingService.DONE), RECEIVER_NOT_EXPORTED);
-        render();
-        checkHelper();
+        lastSignature = "";
+        ui.post(poll);
     }
 
     @Override
     protected void onPause() {
+        ui.removeCallbacks(poll);
         unregisterReceiver(done);
         super.onPause();
     }
@@ -64,99 +86,207 @@ public class SetupActivity extends Activity {
         new Thread(() -> {
             int v = new HelperClient(prefs.helperToken(), prefs.helperPort()).ping();
             helperUp = v == HelperProtocol.VERSION;
-            runOnUiThread(this::render);
+            runOnUiThread(this::renderIfChanged);
         }).start();
     }
+
+    /** 상태가 바뀐 때만 다시 그림 (2초마다 확인하므로 화면이 깜빡이지 않게) */
+    private void renderIfChanged() {
+        String sig = AdbActions.developerOptionsOn(this) + "|" + AdbActions.wifiConnected(this) + "|"
+                + prefs.paired() + "|" + helperUp + "|" + starting + "|" + startError + "|"
+                + PairingService.state + "|" + needsNotification();
+        if (sig.equals(lastSignature)) return;
+        lastSignature = sig;
+        render();
+    }
+
+    private boolean needsNotification() {
+        return Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static final int DEV = 0, WIFI = 1, PAIR = 2, SERVER = 3, ALL_DONE = 4;
 
     private void render() {
         root.removeAllViews();
         root.addView(Ui.text(this, "무선 디버깅 설정", 24, Ui.TEXT, true));
-        TextView d = Ui.text(this, "이 폰에서 다른 앱 소리 경로를 바꾸려면 시스템 권한이 필요해요. "
-                + "처음 한 번만 아래 순서대로 해 주세요. 와이파이에 연결돼 있어야 해요.", 14, Ui.SUB, false);
-        d.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 16));
+        TextView d = Ui.text(this, "처음 한 번만 하면 돼요. 그다음부터는 재부팅해도 앱이 알아서 켜요.", 15, Ui.SUB, false);
+        d.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 16));
         root.addView(d);
 
         boolean dev = AdbActions.developerOptionsOn(this);
-        LinearLayout s1 = step("1. 개발자 옵션 켜기", dev,
-                "설정 → 휴대전화 정보 → 소프트웨어 정보 → '빌드번호'를 7번 누르세요.");
-        if (!dev) {
-            Button b = Ui.button(this, "휴대전화 정보 열기", true);
-            b.setOnClickListener(v -> open(Settings.ACTION_DEVICE_INFO_SETTINGS));
-            s1.addView(b);
-        }
-        root.addView(s1);
-
+        boolean wifi = AdbActions.wifiConnected(this);
         boolean paired = prefs.paired();
-        LinearLayout s2 = step("2. 무선 디버깅 페어링", paired,
-                "① 아래 버튼을 누르면 개발자 옵션이 열려요\n"
-                        + "② '무선 디버깅'을 켜고 '이 네트워크에서 항상 허용'에 체크\n"
-                        + "③ '무선 디버깅'을 눌러 들어가 '페어링 코드로 기기 페어링'을 누르기\n"
-                        + "④ 화면 위에서 알림창을 내려 '코드 입력'에 6자리 숫자를 넣기");
-        Button pair = Ui.button(this, paired ? "다시 페어링" : "페어링 시작", !paired && dev);
-        pair.setOnClickListener(v -> {
-            startForegroundService(new Intent(this, PairingService.class).setAction(PairingService.ACTION_START));
-            open(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
-        });
-        s2.addView(pair);
-        root.addView(s2);
-
         boolean up = Boolean.TRUE.equals(helperUp);
-        boolean boot = AdbActions.canWriteSecureSettings(this);
-        LinearLayout s3 = step("3. 권한 서버", up,
-                (helperUp == null ? "확인 중…" : up ? "실행 중이에요." : "꺼져 있어요.")
-                        + (boot ? "\n재부팅해도 와이파이에 연결되면 자동으로 켜져요." : "\n페어링을 마치면 자동 시작 권한도 함께 받아요."));
-        if (paired && !up) {
-            Button again = Ui.button(this, "권한 서버 켜기", true);
-            again.setOnClickListener(v -> {
-                again.setEnabled(false);
-                again.setText("켜는 중…");
-                new Thread(() -> {
-                    String r = AdbActions.ensureHelper(this, false, null);
-                    runOnUiThread(() -> {
-                        TextView res = Ui.text(this, r.startsWith("OK") ? "켜졌어요" : "실패: " + r, 13,
-                                r.startsWith("OK") ? Ui.OK : Ui.WARN, false);
-                        root.addView(res);
-                        if (r.startsWith("OK")) {
-                            prefs.setWay(Prefs.WAY_HELPER);
-                            RouterService.refresh(this);
-                        }
-                        checkHelper();
-                    });
-                }).start();
-            });
-            s3.addView(again);
-        }
-        root.addView(s3);
+        int now = !dev ? DEV : !wifi && !paired ? WIFI : !paired ? PAIR : !up ? SERVER : ALL_DONE;
 
-        if (up) {
+        root.addView(step(1, "개발자 옵션 켜기", dev, now == DEV, this::devBody));
+        root.addView(step(2, "와이파이 연결", wifi || paired, now == WIFI, this::wifiBody));
+        root.addView(step(3, "무선 디버깅 페어링", paired, now == PAIR, this::pairBody));
+        root.addView(step(4, "권한 서버 켜기", up, now == SERVER, this::serverBody));
+
+        if (now == ALL_DONE) {
+            LinearLayout c = Ui.card(this);
+            c.addView(Ui.infoRow(this, R.drawable.ic_check, Ui.OK_SOFT, Ui.OK, "설정 완료!",
+                    "재부팅해도 와이파이에 연결되면 알아서 켜져요."));
+            c.addView(Ui.box(this, "개발자 옵션은 켜 둔 채로 두세요. 끄면 재부팅 뒤 자동으로 켜지지 않아요.",
+                    Ui.GRAY_SOFT, Ui.SUB));
             Button fin = Ui.button(this, "다 됐어요", true);
             fin.setOnClickListener(v -> {
                 prefs.setWay(Prefs.WAY_HELPER);
                 if (prefs.enabled()) RouterService.refresh(this);
                 finish();
             });
-            root.addView(fin);
+            c.addView(fin);
+            root.addView(c);
         }
     }
 
-    private LinearLayout step(String title, boolean ok, String body) {
+    interface Body {
+        void fill(LinearLayout card);
+    }
+
+    private LinearLayout step(int n, String title, boolean ok, boolean open, Body body) {
         LinearLayout c = Ui.card(this);
         LinearLayout r = Ui.row(this);
-        r.addView(Ui.text(this, title, 17, Ui.TEXT, true),
-                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        r.addView(Ui.text(this, ok ? "완료" : "필요", 13, ok ? Ui.OK : Ui.WARN, true));
+        View mark;
+        if (ok) {
+            mark = Ui.badge(this, R.drawable.ic_check, Ui.OK, 0xFFFFFFFF, 28);
+        } else {
+            TextView num = Ui.text(this, String.valueOf(n), 14, open ? 0xFFFFFFFF : Ui.SUB, true);
+            num.setGravity(android.view.Gravity.CENTER);
+            num.setBackground(Ui.round(open ? Ui.ACCENT : Ui.LINE, Ui.dp(this, 14)));
+            num.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28)));
+            mark = num;
+        }
+        r.addView(mark);
+        TextView t = Ui.text(this, title, 17, ok || open ? Ui.TEXT : Ui.SUB, true);
+        t.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (ok) r.addView(Ui.text(this, "완료", 13, Ui.OK, true));
         c.addView(r);
-        TextView b = Ui.text(this, body, 14, Ui.SUB, false);
-        b.setPadding(0, Ui.dp(this, 8), 0, 0);
-        c.addView(b);
+        if (open) body.fill(c);
         return c;
     }
 
-    private void open(String action) {
+    private TextView body(String s) {
+        TextView b = Ui.text(this, s, 15, Ui.TEXT, false);
+        b.setPadding(0, Ui.dp(this, 12), 0, 0);
+        return b;
+    }
+
+    private void devBody(LinearLayout c) {
+        boolean samsung = Build.MANUFACTURER.equalsIgnoreCase("samsung");
+        c.addView(body(samsung
+                ? "① 설정 → 휴대전화 정보 → 소프트웨어 정보로 가요\n② '빌드번호'를 7번 톡톡 눌러요\n③ 화면 잠금 비밀번호를 넣으면 켜져요"
+                : "① 설정 → 휴대전화 정보로 가요\n② '빌드 번호'를 7번 톡톡 눌러요\n③ 화면 잠금 비밀번호를 넣으면 켜져요"));
+        c.addView(Ui.box(this, "다 되면 이 화면으로 돌아오세요. 자동으로 다음 단계로 넘어가요.", Ui.GRAY_SOFT, Ui.SUB));
+        Button b = Ui.button(this, "휴대전화 정보 열기", true);
+        b.setOnClickListener(v -> open(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)));
+        c.addView(b);
+    }
+
+    private void wifiBody(LinearLayout c) {
+        c.addView(body("무선 디버깅은 와이파이에서만 돼요. 집이나 회사 와이파이에 연결해 주세요."));
+        Button b = Ui.button(this, "와이파이 설정 열기", true);
+        b.setOnClickListener(v -> open(new Intent(Settings.ACTION_WIFI_SETTINGS)));
+        c.addView(b);
+    }
+
+    private void pairBody(LinearLayout c) {
+        if (needsNotification()) {
+            c.addView(body("페어링 코드는 알림에서 입력해요. 먼저 알림을 허용해 주세요."));
+            Button b = Ui.button(this, "알림 허용하기", true);
+            b.setOnClickListener(v -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2));
+            c.addView(b);
+            return;
+        }
+        c.addView(body("① 아래 버튼을 눌러 개발자 옵션을 열어요\n"
+                + "② '무선 디버깅'을 켜고, 묻는 창에서 '이 네트워크에서 항상 허용'에 체크한 뒤 '허용'\n"
+                + "③ '무선 디버깅' 글자를 눌러 들어가서 '페어링 코드로 기기 페어링'을 눌러요\n"
+                + "④ 6자리 코드가 보이면, 화면 위에서 알림창을 내려 '깃털 이어폰' 알림의 '코드 입력'에 넣어요"));
+        String st = PairingService.state;
+        if (st != null) {
+            boolean bad = st.startsWith("실패") || st.contains("다시");
+            c.addView(Ui.box(this, "지금: " + st, bad ? Ui.WARN_SOFT : Ui.ACCENT_SOFT, bad ? Ui.WARN : Ui.ACCENT));
+        }
+        Button b = Ui.button(this, st == null ? "개발자 옵션 열고 시작하기" : "개발자 옵션 다시 열기", true);
+        b.setOnClickListener(v -> {
+            startForegroundService(new Intent(this, PairingService.class).setAction(PairingService.ACTION_START));
+            openDeveloperOptions();
+        });
+        c.addView(b);
+    }
+
+    private void serverBody(LinearLayout c) {
+        if (starting) {
+            c.addView(body("켜는 중이에요…"));
+            return;
+        }
+        c.addView(body("페어링이 끝났어요. 아래 버튼을 누르면 권한 서버를 켜요."));
+        if (startError != null) c.addView(Ui.box(this, startError, Ui.WARN_SOFT, Ui.WARN));
+        Button again = Ui.button(this, "권한 서버 켜기", true);
+        again.setOnClickListener(v -> {
+            starting = true;
+            startError = null;
+            render();
+            new Thread(() -> {
+                String r = AdbActions.ensureHelper(this, true);
+                runOnUiThread(() -> {
+                    starting = false;
+                    if (r.startsWith("OK")) {
+                        prefs.setWay(Prefs.WAY_HELPER);
+                        RouterService.refresh(this);
+                    } else {
+                        startError = explain(r);
+                    }
+                    lastSignature = "";
+                    checkHelper();
+                });
+            }).start();
+        });
+        c.addView(again);
+        Button redo = Ui.textButton(this, "페어링 다시 하기");
+        redo.setOnClickListener(v -> {
+            prefs.setPaired(false);
+            lastSignature = "";
+            render();
+        });
+        c.addView(redo);
+    }
+
+    private static String explain(String r) {
+        if (r.contains("no wifi")) return "와이파이에 연결돼 있지 않아요.";
+        if (r.contains("untrusted")) return "이 와이파이에서 무선 디버깅이 허용되지 않았어요. 개발자 옵션 → 무선 디버깅을 켜고 "
+                + "'이 네트워크에서 항상 허용'을 눌러 주세요.";
+        if (r.contains("wireless debugging off")) return "개발자 옵션에서 '무선 디버깅'을 켠 뒤 다시 눌러 주세요.";
+        if (r.contains("connect")) return "무선 디버깅에 접속하지 못했어요. 무선 디버깅이 켜져 있는지 확인하고 다시 눌러 주세요. "
+                + "계속 안 되면 '페어링 다시 하기'를 눌러 주세요.";
+        return "켜지 못했어요: " + r;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        lastSignature = "";
+        render();
+    }
+
+    private void openDeveloperOptions() {
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
+        // 설정 앱이 지원하면 '무선 디버깅' 항목을 바로 강조해 줌
+        Bundle args = new Bundle();
+        args.putString(":settings:fragment_args_key", "toggle_adb_wireless");
+        i.putExtra(":settings:fragment_args_key", "toggle_adb_wireless");
+        i.putExtra(":settings:show_fragment_args", args);
+        open(i);
+    }
+
+    private void open(Intent i) {
         try {
-            startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) {
-            startActivity(new Intent(Settings.ACTION_SETTINGS));
+            startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
     }
 }

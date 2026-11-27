@@ -43,13 +43,38 @@ public final class AdbActions {
     }
 
     public static boolean wifiConnected(Context c) {
+        return wifiNetwork(c, false) != null;
+    }
+
+    /**
+     * 지금 연결된 와이파이. validatedOnly면 인터넷이 되는 와이파이만 (차량 무선 오토용 와이파이처럼
+     * 인터넷이 없는 망에서 무선 디버깅을 켜면 '이 네트워크에서 허용할까요?' 창이 떠서 피함).
+     */
+    public static Network wifiNetwork(Context c, boolean validatedOnly) {
         ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
-        if (cm == null) return false;
+        if (cm == null) return null;
         for (Network n : cm.getAllNetworks()) {
             NetworkCapabilities nc = cm.getNetworkCapabilities(n);
-            if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return true;
+            if (nc == null || !nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue;
+            if (validatedOnly && !nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) continue;
+            return n;
         }
-        return false;
+        return null;
+    }
+
+    /** 앱이 스스로 무선 디버깅을 켜고 끈 마지막 시각 (설정 변경 감지에서 앱 자신의 변경은 무시하려고) */
+    public static volatile long lastSelfToggle;
+
+    private static boolean setWirelessDebugging(Context c, boolean on) {
+        try {
+            lastSelfToggle = System.currentTimeMillis();
+            Settings.Global.putInt(c.getContentResolver(), ADB_WIFI, on ? 1 : 0);
+            return true;
+        } catch (SecurityException e) {
+            // 안드로이드 17 일부 버전부터는 앱이 무선 디버깅을 스스로 못 켬
+            L.w("adb: cannot toggle wireless debugging", e);
+            return false;
+        }
     }
 
     /** 페어링 코드로 짝을 맺음 */
@@ -83,89 +108,127 @@ public final class AdbActions {
     /**
      * 셸 권한으로 권한 서버를 띄움. 같은 포트에 옛 서버가 있으면 먼저 끔.
      * WRITE_SECURE_SETTINGS도 이때 앱에 부여해 둠(다음 재부팅 때 무선 디버깅을 스스로 켜려고).
+     * 무선 디버깅을 끄면 adbd가 멈추면서 자식 프로세스를 함께 정리하므로, 서버는 adbd 묶음(cgroup)에서 빠져나와 실행함.
      */
     public static String launchHelper(Context c) throws Exception {
         Prefs p = new Prefs(c);
         HelperClient client = new HelperClient(p.helperToken(), p.helperPort());
-        if (client.ping() >= 0) client.stop();
+        if (client.ping() >= 0) {
+            client.stop();
+            Thread.sleep(500);
+        }
         String pkg = c.getPackageName();
         StringBuilder out = new StringBuilder();
         out.append(exec(c, "pm grant " + pkg + " android.permission.WRITE_SECURE_SETTINGS 2>&1")).append('\n');
         String apk = c.getApplicationInfo().sourceDir;
+        String inner = "for f in /acct/cgroup.procs /sys/fs/cgroup/cgroup.procs /dev/cg2_bpf/cgroup.procs; do "
+                + "[ -w $f ] && echo $$ > $f; done 2>/dev/null; "
+                + "exec app_process /system/bin --nice-name=feather_earphone com.feather.earphone.shell.RouterServer "
+                + p.helperToken() + " " + p.helperPort();
         String cmd = "S=''; command -v setsid >/dev/null 2>&1 && S=setsid; "
-                + "CLASSPATH='" + apk + "' $S nohup app_process /system/bin --nice-name=feather_earphone "
-                + "com.feather.earphone.shell.RouterServer " + p.helperToken() + " " + p.helperPort()
-                + " </dev/null >/dev/null 2>&1 & echo started";
+                + "CLASSPATH='" + apk + "' $S nohup sh -c '" + inner + "' </dev/null >/dev/null 2>&1 & echo started";
         out.append(exec(c, cmd));
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 25; i++) {
             if (client.ping() == HelperProtocol.VERSION) {
                 L.i("adb: helper up");
-                return "OK " + out;
+                return "OK " + out.toString().replace('\n', ' ');
             }
             Thread.sleep(300);
         }
-        return "FAIL helper not responding " + out;
+        return "FAIL helper not responding " + out.toString().replace('\n', ' ');
     }
 
     /**
-     * 권한 서버가 없으면 띄움. 재부팅 뒤 자동 시작에 씀.
+     * 권한 서버가 없으면 띄움 (기다리지 않음).
      *
-     * @param waitWifi true면 와이파이가 연결될 때까지 기다림
+     * @param manual 사용자가 직접 누른 경우 true (인터넷 안 되는 와이파이에서도 시도)
+     * @return "OK …" 또는 "FAIL no wifi" / "FAIL wireless debugging off" / "FAIL untrusted network" / "FAIL …"
      */
-    public static String ensureHelper(Context c, boolean waitWifi, Runnable onWaitingWifi) {
+    public static String ensureHelper(Context c, boolean manual) {
         Prefs p = new Prefs(c);
         HelperClient client = new HelperClient(p.helperToken(), p.helperPort());
-        int v = client.ping();
-        if (v == HelperProtocol.VERSION) return "OK running";
+        if (client.ping() == HelperProtocol.VERSION) return "OK running";
         if (!p.paired()) return "FAIL not paired";
-        boolean notified = false;
-        while (!wifiConnected(c)) {
-            if (!waitWifi) return "FAIL no wifi";
-            if (!notified && onWaitingWifi != null) {
-                onWaitingWifi.run();
-                notified = true;
-            }
-            try {
-                Thread.sleep(5000);
-            } catch (InterruptedException e) {
-                return "FAIL interrupted";
-            }
-        }
+        if (wifiNetwork(c, !manual) == null) return "FAIL no wifi";
         boolean turnedOn = false;
+        boolean leaveOn = false;
         try {
             if (!wirelessDebuggingOn(c)) {
-                if (!canWriteSecureSettings(c)) return "FAIL wireless debugging off";
-                Settings.Global.putInt(c.getContentResolver(), ADB_WIFI, 1);
+                if (!canWriteSecureSettings(c) || !setWirelessDebugging(c, true)) {
+                    return "FAIL wireless debugging off";
+                }
                 turnedOn = true;
                 Thread.sleep(2500);
-            }
-            boolean ok = false;
-            Exception last = null;
-            for (int i = 0; i < 3 && !ok; i++) {
-                try {
-                    ok = connect(c);
-                } catch (Exception e) {
-                    last = e;
-                    Thread.sleep(2000);
+                if (!wirelessDebuggingOn(c)) {
+                    // 시스템이 바로 다시 끔 = 이 와이파이를 '항상 허용'하지 않았음 (화면에 허용 창이 뜸)
+                    turnedOn = false;
+                    return "FAIL untrusted network";
                 }
             }
-            if (!ok) return "FAIL connect " + (last == null ? "" : last.getMessage());
-            return launchHelper(c);
+            String r = connectAndLaunch(c);
+            if (!r.startsWith("OK")) return r;
+            if (turnedOn) {
+                String settled = settle(c);
+                leaveOn = settled.contains("kept");
+                turnedOn = false; // settle()가 알아서 정리함
+                return "OK " + settled;
+            }
+            return r;
         } catch (Exception e) {
             L.w("ensureHelper failed", e);
             return "FAIL " + e.getMessage();
         } finally {
+            disconnectQuietly(c);
+            if (turnedOn && !leaveOn && canWriteSecureSettings(c)) setWirelessDebugging(c, false);
+        }
+    }
+
+    private static String connectAndLaunch(Context c) throws Exception {
+        boolean ok = false;
+        Exception last = null;
+        for (int i = 0; i < 3 && !ok; i++) {
             try {
-                AdbManager.get(c).disconnect();
-            } catch (Exception ignored) {
-            }
-            if (turnedOn && canWriteSecureSettings(c)) {
-                // 서버는 무선 디버깅을 꺼도 계속 돌아감. 배터리·보안을 위해 원래대로 끔.
-                try {
-                    Settings.Global.putInt(c.getContentResolver(), ADB_WIFI, 0);
-                } catch (Exception ignored) {
-                }
+                ok = connect(c);
+            } catch (Exception e) {
+                last = e;
+                Thread.sleep(2000);
             }
         }
+        if (!ok) return "FAIL connect " + (last == null ? "" : last.getMessage());
+        return launchHelper(c);
+    }
+
+    private static void disconnectQuietly(Context c) {
+        try {
+            AdbManager.get(c).disconnect();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * 권한 서버를 띄운 뒤 무선 디버깅을 원래대로 끔 (배터리·보안).
+     * 이 폰이 무선 디버깅을 끌 때 서버까지 같이 끄면, 다시 켜서 서버를 띄우고 켜 둔 채로 둠.
+     *
+     * @return "off" (끔, 서버 유지) / "kept" (켜 둠) / "skip" (끌 수 없음)
+     */
+    public static String settle(Context c) throws Exception {
+        Prefs p = new Prefs(c);
+        if (!canWriteSecureSettings(c) || !wirelessDebuggingOn(c)) return "skip";
+        if (p.keepAdbOn()) return "kept";
+        disconnectQuietly(c);
+        if (!setWirelessDebugging(c, false)) return "skip";
+        Thread.sleep(3500);
+        HelperClient client = new HelperClient(p.helperToken(), p.helperPort());
+        if (client.ping() == HelperProtocol.VERSION) {
+            L.i("adb: wireless debugging off, helper still running");
+            return "off";
+        }
+        L.i("adb: helper stopped with wireless debugging, keeping it on");
+        p.setKeepAdbOn(true);
+        setWirelessDebugging(c, true);
+        Thread.sleep(2500);
+        String r = connectAndLaunch(c);
+        disconnectQuietly(c);
+        return r.startsWith("OK") ? "kept" : "kept " + r;
     }
 }

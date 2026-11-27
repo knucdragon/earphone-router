@@ -2,7 +2,9 @@ package com.feather.earphone.core;
 
 import android.media.AudioDeviceInfo;
 
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** 연결된 출력 기기 중 소리를 보낼 이어폰을 고름. 앱과 권한 서버가 함께 씀. */
 public final class DevicePicker {
@@ -31,6 +33,46 @@ public final class DevicePicker {
         return d.getType() + "|" + d.getAddress();
     }
 
+    /**
+     * 블루투스 기기를 가리키는 짧은 이름표. 일반 앱에는 주소 앞부분이 가려져서(XX:XX:XX:XX:EE:FF) 보이고
+     * 권한 서버에는 전체 주소가 보이므로, 둘 다 같은 값이 나오도록 주소 끝 두 자리(EE:FF)만 씀.
+     */
+    public static String btId(AudioDeviceInfo d) {
+        return tail(d.getAddress(), d.getProductName());
+    }
+
+    static String tail(String address, CharSequence name) {
+        if (address != null && address.length() >= 5 && address.charAt(address.length() - 3) == ':') {
+            return address.substring(address.length() - 5).toUpperCase(Locale.ROOT);
+        }
+        String n = name == null ? "" : name.toString();
+        return "n_" + n.replaceAll("[\\s,|]", "_");
+    }
+
+    /** 예전 버전(전체 주소로 저장)과 지금 버전(끝 두 자리) 모두 맞춰 봄 */
+    public static boolean isExcluded(AudioDeviceInfo d, Set<String> excluded) {
+        if (excluded == null || excluded.isEmpty()) return false;
+        String id = btId(d);
+        for (String e : excluded) {
+            if (e == null) continue;
+            String t = e.startsWith("n_") ? e : tail(e, null);
+            if (t.equals(id)) return true;
+        }
+        return false;
+    }
+
+    /** 차량 블루투스로 보이는 이름 (처음 보일 때 자동으로 '이어폰 아님'으로 빼 둠) */
+    private static final Pattern CAR = Pattern.compile(
+            "(?i)(\\bcar\\b|\\bvw\\b|volkswagen|tiguan|\\bmib|\\bhyundai|\\bkia\\b|genesis|"
+                    + "\\bbmw\\b|benz|mercedes|\\baudi\\b|toyota|lexus|\\bhonda\\b|\\bford\\b|chevrolet|"
+                    + "renault|tesla|volvo|porsche|skoda|\\bseat\\b|cupra|peugeot|jeep|nissan|"
+                    + "mazda|subaru|landrover|land rover|jaguar|kgm|ssangyong|my ?car|carkit|car ?kit|"
+                    + "현대|기아|제네시스|자동차|차량)");
+
+    public static boolean looksLikeCar(CharSequence name) {
+        return name != null && CAR.matcher(name).find();
+    }
+
     public static AudioDeviceInfo pick(AudioDeviceInfo[] outputs, int mode, Set<String> excludedBt) {
         if (outputs == null) return null;
         if (mode == MODE_SPEAKER_TEST) {
@@ -46,8 +88,7 @@ public final class DevicePicker {
             int t = d.getType();
             if (wired == null && isWired(t)) {
                 wired = d;
-            } else if (bt == null && isBluetooth(t)
-                    && (excludedBt == null || !excludedBt.contains(d.getAddress()))) {
+            } else if (bt == null && isBluetooth(t) && !isExcluded(d, excludedBt)) {
                 bt = d;
             }
         }
