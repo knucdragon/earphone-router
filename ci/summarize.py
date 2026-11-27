@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""에뮬레이터 테스트 로그를 읽어 단계별 결과표(마크다운)를 만듦.
+
+사용: summarize.py <결과 폴더> [API]   또는   summarize.py <여러 test-apiNN 폴더가 든 상위 폴더>
+"""
+import os
+import re
+import sys
+
+A = "com.feather.testplayer.a"
+B = "com.feather.testplayer.b"
+NAMES = {2: "폰 스피커", 25: "가짜 오토(REMOTE_SUBMIX)", -1: "없음"}
+
+# 단계별 기대값: (A 새 소리, B 새 소리)
+EXPECT = {
+    "P0_baseline": (2, 2),
+    "P1_fake_android_auto": (25, 25),
+    "P2_direct_after_aa": (2, 25),
+    "P3_direct_then_aa_restarted": (2, 25),
+    "P4_direct_stopped": (25, 25),
+    "P5_auto_probe": (2, 25),
+    "P6_helper_after_aa": (2, 25),
+    "P7_helper_then_aa_restarted": (2, 25),
+}
+DESC = {
+    "P0_baseline": "기본 상태 (오토 없음)",
+    "P1_fake_android_auto": "가짜 오토가 미디어 소리 전체를 가로챔",
+    "P2_direct_after_aa": "앱 권한만으로 규칙 등록 (오토가 먼저 켜져 있을 때)",
+    "P3_direct_then_aa_restarted": "앱 권한 규칙 뒤에 오토가 다시 연결될 때",
+    "P4_direct_stopped": "규칙 끄면 원래대로 오토로 돌아감",
+    "P5_auto_probe": "자동 선택 모드 (앱이 스스로 방식 판단)",
+    "P6_helper_after_aa": "무선 디버깅 권한 서버 방식 (오토가 먼저 켜져 있을 때)",
+    "P7_helper_then_aa_restarted": "권한 서버 규칙 뒤에 오토가 다시 연결될 때",
+}
+
+
+def name(t):
+    if t is None:
+        return "기록 없음"
+    return NAMES.get(t, str(t))
+
+
+def parse(path):
+    phase = None
+    route = {}
+    notes = {}
+    with open(path, errors="replace") as f:
+        for line in f:
+            m = re.search(r"ERPHASE.*?:\s*(P\d+_\w+)", line)
+            if m:
+                phase = m.group(1)
+                route.setdefault(phase, {})
+                notes.setdefault(phase, [])
+                continue
+            if phase is None:
+                continue
+            m = re.search(r"ROUTE pkg=(\S+) track=(\w) type=(-?\d+)", line)
+            if m:
+                route[phase].setdefault((m.group(1), m.group(2)), []).append(int(m.group(3)))
+                continue
+            m = re.search(r"(TESTRESULT .*|FAKEAA.*registered.*|helper: (started|apply).*|probe: .*)", line)
+            if m:
+                notes[phase].append(m.group(1).strip())
+    return route, notes
+
+
+def last(vals):
+    return vals[-1] if vals else None
+
+
+def report(folder, api):
+    log = os.path.join(folder, "logcat.txt")
+    out = []
+    ver = ""
+    vf = os.path.join(folder, "android_version.txt")
+    if os.path.exists(vf):
+        ver = open(vf).read().strip()
+    out.append(f"## API {api} (Android {ver})")
+    if not os.path.exists(log):
+        out.append("로그 없음 (에뮬레이터 실행 실패)")
+        return "\n".join(out), None
+    route, notes = parse(log)
+    out.append("")
+    out.append("| 단계 | 내용 | A 새 소리 | A 재생 중 소리 | B 새 소리 | 결과 |")
+    out.append("|---|---|---|---|---|---|")
+    passed = {}
+    for ph, (ea, eb) in EXPECT.items():
+        r = route.get(ph, {})
+        ar, ap, br = last(r.get((A, "R"), [])), last(r.get((A, "P"), [])), last(r.get((B, "R"), []))
+        ok = ar == ea and br == eb
+        passed[ph] = ok
+        out.append(f"| {ph.split('_')[0]} | {DESC[ph]} | {name(ar)} | {name(ap)} | {name(br)} | {'통과' if ok else '실패'} |")
+    out.append("")
+    out.append("<details><summary>단계별 기록</summary>\n")
+    for ph in list(EXPECT) + ["P8_tone"]:
+        n = notes.get(ph, [])
+        if n:
+            out.append(f"- **{ph}**")
+            for x in n[:12]:
+                out.append(f"  - `{x}`")
+    out.append("\n</details>")
+    return "\n".join(out), passed
+
+
+def main():
+    folder = sys.argv[1]
+    if len(sys.argv) > 2:
+        print(report(folder, sys.argv[2])[0])
+        return
+    parts = ["# 에뮬레이터 테스트 결과", ""]
+    for d in sorted(os.listdir(folder)):
+        m = re.match(r"test-api(\d+)", d)
+        if m:
+            parts.append(report(os.path.join(folder, d), m.group(1))[0])
+            parts.append("")
+    print("\n".join(parts))
+
+
+if __name__ == "__main__":
+    main()

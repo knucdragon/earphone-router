@@ -1,0 +1,96 @@
+name: build-and-test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Build APKs
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: gradle --no-daemon --stacktrace :app:assembleRelease :testplayer:assembleARelease :testplayer:assembleBRelease
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/feather-earphone.apk
+          cp testplayer/build/outputs/apk/a/release/testplayer-a-release.apk out/tp-a.apk
+          cp testplayer/build/outputs/apk/b/release/testplayer-b-release.apk out/tp-b.apk
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: out
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
+          script: bash ci/emulator-test.sh ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-api${{ matrix.api }}
+          path: ci/out
+
+  publish:
+    needs: [build, emulator]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+      - name: Publish APK and report to apk branch
+        run: |
+          python3 ci/summarize.py dl > report.md || echo "report failed" > report.md
+          mkdir -p pub
+          cp dl/apks/feather-earphone.apk pub/
+          cp report.md pub/
+          for d in dl/test-api*; do [ -d "$d" ] && mkdir -p "pub/$(basename $d)" && cp "$d"/*.txt "$d"/*.md "$d"/*.log "pub/$(basename $d)/" 2>/dev/null || true; done
+          rm -f pub/test-api*/logcat_full.txt
+          cd pub
+          git init -q -b apk
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add .
+          git commit -q -m "build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk

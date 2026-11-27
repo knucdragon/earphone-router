@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# 에뮬레이터 자동 테스트
+#  - 가짜 안드로이드 오토(FakeAndroidAuto)가 미디어 소리를 전부 REMOTE_SUBMIX(25)로 가로챔
+#  - 테스트 플레이어 A(스포티파이 역할)만 규칙에 넣고, B(다른 앱)는 그대로 둠
+#  - 기대: A는 폰 스피커(2)로 빠져나오고, B는 계속 오토 쪽(25)에 남음
+API="$1"
+OUT=ci/out
+mkdir -p "$OUT"
+set -x
+
+adb wait-for-device
+adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done'
+adb shell settings put global package_verifier_enable 0 || true
+adb install -r -g out/feather-earphone.apk
+adb install -r -g out/tp-a.apk
+adb install -r -g out/tp-b.apk
+APP=com.feather.earphone
+A=com.feather.testplayer.a
+B=com.feather.testplayer.b
+# 배터리 예외 → 셸 명령으로 시작해도 포그라운드 서비스가 막히지 않음
+adb shell cmd deviceidle whitelist +$APP +$A +$B
+adb shell pm grant $APP android.permission.POST_NOTIFICATIONS || true
+APK_TP=$(adb shell pm path $A | head -n1 | cut -d: -f2 | tr -d '\r')
+APK_APP=$(adb shell pm path $APP | head -n1 | cut -d: -f2 | tr -d '\r')
+adb shell getprop ro.build.version.release > "$OUT/android_version.txt"
+adb shell dumpsys package $A | grep -m1 userId= > "$OUT/uid_a.txt" || true
+
+phase() { adb shell log -t ERPHASE "$1"; echo "=== $1"; }
+snap() { adb shell dumpsys audio > "$OUT/dumpsys_audio_$1.txt" 2>&1; adb shell dumpsys media.audio_policy > "$OUT/dumpsys_policy_$1.txt" 2>&1; }
+fakeaa_start() {
+  adb shell "CLASSPATH=$APK_TP nohup app_process /system/bin --nice-name=fakeaa com.feather.testplayer.FakeAndroidAuto > /data/local/tmp/fakeaa.log 2>&1 &"
+  sleep 4
+}
+fakeaa_stop() { adb shell "pkill -f fakeaa" || adb shell "killall fakeaa" || true; sleep 2; }
+send() { adb shell am broadcast -n $APP/.TestReceiver "$@"; }
+
+adb logcat -c
+
+phase P0_baseline
+adb shell am start-foreground-service -n $A/com.feather.testplayer.PlayerService
+adb shell am start-foreground-service -n $B/com.feather.testplayer.PlayerService
+sleep 12
+
+phase P1_fake_android_auto
+fakeaa_start
+sleep 12
+snap P1
+
+phase P2_direct_after_aa
+send --es cmd direct --es targets $A --ei mode 9
+sleep 14
+snap P2
+
+phase P3_direct_then_aa_restarted
+fakeaa_stop
+fakeaa_start
+sleep 14
+snap P3
+
+phase P4_direct_stopped
+send --es cmd stop
+sleep 12
+
+phase P5_auto_probe
+send --es cmd auto --es targets $A --ei mode 9
+sleep 14
+send --es cmd stop
+sleep 4
+
+phase P6_helper_after_aa
+adb shell "CLASSPATH=$APK_APP nohup app_process /system/bin --nice-name=feather_earphone com.feather.earphone.shell.RouterServer citoken123 47231 > /data/local/tmp/helper.log 2>&1 &"
+sleep 3
+send --es cmd helper --es targets $A --ei mode 9 --es token citoken123 --ei port 47231
+sleep 14
+snap P6
+
+phase P7_helper_then_aa_restarted
+fakeaa_stop
+fakeaa_start
+sleep 14
+snap P7
+
+phase P8_tone
+send --es cmd tone
+sleep 6
+
+phase P9_end
+adb shell cat /data/local/tmp/fakeaa.log > "$OUT/fakeaa.log" 2>&1 || true
+adb shell cat /data/local/tmp/helper.log > "$OUT/helper.log" 2>&1 || true
+adb logcat -d -v time > "$OUT/logcat_full.txt"
+adb logcat -d -v brief -s ERPHASE:I ERTEST:I EarphoneRouter:* FAKEAA:* AudioPolicy:* AudioService:* > "$OUT/logcat.txt"
+python3 ci/summarize.py "$OUT" "$API" > "$OUT/report.md" || true
+cat "$OUT/report.md"
+exit 0

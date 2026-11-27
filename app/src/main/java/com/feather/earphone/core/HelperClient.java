@@ -1,0 +1,70 @@
+package com.feather.earphone.core;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/** 권한 서버에 명령을 보내는 앱 쪽 클라이언트. 네트워크 작업이라 반드시 작업 스레드에서 부름. */
+public final class HelperClient {
+    private final String token;
+    private final int port;
+
+    public HelperClient(String token, int port) {
+        this.token = token;
+        this.port = port;
+    }
+
+    /** 명령을 차례로 보내고 응답을 돌려줌. 서버가 없으면 null. */
+    public List<String> send(String... commands) {
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress("127.0.0.1", port), 1500);
+            s.setSoTimeout(8000);
+            BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+            OutputStream out = s.getOutputStream();
+            out.write(("AUTH " + token + "\n").getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            String auth = in.readLine();
+            if (!"OK".equals(auth)) return null;
+            List<String> res = new ArrayList<>();
+            for (String c : commands) {
+                out.write((c + "\n").getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                res.add(in.readLine());
+            }
+            return res;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 서버가 살아 있으면 버전, 없으면 -1 */
+    public int ping() {
+        List<String> r = send("PING");
+        if (r == null || r.isEmpty() || r.get(0) == null || !r.get(0).startsWith("PONG ")) return -1;
+        try {
+            return Integer.parseInt(r.get(0).split(" ")[1]);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    public String set(int mode, java.util.Set<String> excludedBt, int[] uids) {
+        String ex = excludedBt == null || excludedBt.isEmpty() ? "-" : String.join(",", excludedBt);
+        StringBuilder u = new StringBuilder();
+        for (int x : uids) {
+            if (u.length() > 0) u.append(',');
+            u.append(x);
+        }
+        List<String> r = send("SET " + mode + " " + ex + " " + (u.length() == 0 ? "-" : u));
+        return r == null || r.isEmpty() ? null : r.get(0);
+    }
+
+    public void stop() {
+        send("STOP");
+    }
+}

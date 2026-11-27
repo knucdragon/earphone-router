@@ -1,0 +1,53 @@
+package com.feather.earphone;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+import com.feather.earphone.core.DevicePicker;
+import com.feather.earphone.core.L;
+import com.feather.earphone.core.Prefs;
+
+import java.util.Arrays;
+
+/**
+ * 자동 테스트(에뮬레이터)용 명령 수신기. android.permission.DUMP가 필요해서 셸(adb)만 보낼 수 있음.
+ * 예) am broadcast -n com.feather.earphone/.TestReceiver --es cmd direct --es targets a.b.c --ei mode 9
+ */
+public class TestReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        Prefs p = new Prefs(context);
+        String cmd = intent.getStringExtra("cmd");
+        L.i("TESTCMD " + cmd);
+        if (cmd == null) return;
+        switch (cmd) {
+            case "direct":
+            case "helper":
+            case "auto": {
+                String targets = intent.getStringExtra("targets");
+                if (targets != null) p.setTargets(Arrays.asList(targets.split(",")));
+                p.setDeviceMode(intent.getIntExtra("mode", DevicePicker.MODE_AUTO));
+                if (cmd.equals("direct")) p.setWay(Prefs.WAY_DIRECT);
+                else if (cmd.equals("helper")) p.setWay(Prefs.WAY_HELPER);
+                else p.setWay(Prefs.WAY_UNKNOWN);
+                String token = intent.getStringExtra("token");
+                if (token != null) p.setHelperToken(token);
+                int port = intent.getIntExtra("port", -1);
+                if (port > 0) p.setHelperPort(port);
+                p.setEnabled(true);
+                RouterService.refresh(context);
+                break;
+            }
+            case "tone":
+                RouterService.playTone(context);
+                break;
+            case "stop":
+                p.setEnabled(false);
+                RouterService.refresh(context);
+                break;
+            default:
+                L.i("TESTCMD unknown " + cmd);
+        }
+    }
+}
