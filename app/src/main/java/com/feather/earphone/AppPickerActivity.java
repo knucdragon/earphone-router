@@ -52,10 +52,12 @@ public class AppPickerActivity extends Activity {
         selected = new HashSet<>(prefs.targets());
         Ui.edgeToEdgeColors(this);
 
+        // 바깥 틀은 상태 표시줄·내비게이션 바 여백만 맡고, 안쪽에 우리 여백을 줌
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.setBackgroundColor(Ui.BG);
+        frame.setFitsSystemWindows(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
-        root.setFitsSystemWindows(true);
         int p = Ui.dp(this, 16);
         root.setPadding(p, Ui.dp(this, 20), p, 0);
         root.addView(Ui.text(this, "앱 고르기", 24, Ui.TEXT, true));
@@ -128,7 +130,8 @@ public class AppPickerActivity extends Activity {
         };
         list.setAdapter(adapter);
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(root);
+        frame.addView(root);
+        setContentView(frame);
 
         search.addTextChangedListener(new TextWatcher() {
             @Override

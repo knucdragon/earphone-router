@@ -96,18 +96,21 @@ send --es cmd tone
 sleep 6
 
 phase P9_screens
+SIZE=$(adb shell wm size | tail -n1 | awk '{print $NF}' | tr -d '\r')
+W=${SIZE%x*}; H=${SIZE#*x}
+X=$((W/2)); Y1=$((H*80/100)); Y2=$((H*25/100))
 # 화면 캡처 (디자인 확인용): 메인 → 아래로 스크롤 → 앱 고르기
 adb shell am start -n $APP/.MainActivity
 sleep 4
 adb exec-out screencap -p > "$OUT/screen_1_main.png"
-adb shell input swipe 540 1800 540 500 400
+adb shell input swipe $X $Y1 $X $Y2 400
 sleep 2
 adb exec-out screencap -p > "$OUT/screen_2_main_scrolled.png"
-adb shell input swipe 540 1800 540 300 400
+adb shell input swipe $X $Y1 $X $Y2 400
 sleep 2
 adb exec-out screencap -p > "$OUT/screen_3_main_bottom.png"
-adb shell input swipe 540 500 540 2000 300
-adb shell input swipe 540 500 540 2000 300
+adb shell input swipe $X $Y2 $X $Y1 300
+adb shell input swipe $X $Y2 $X $Y1 300
 sleep 1
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb pull /sdcard/ui.xml "$OUT/ui_main.xml" >/dev/null 2>&1
@@ -116,7 +119,7 @@ if [ -n "$XY" ]; then adb shell input tap $XY; sleep 3; adb exec-out screencap -
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb pull /sdcard/ui.xml "$OUT/ui_main2.xml" >/dev/null 2>&1
 XY=$(python3 ci/find_text.py "$OUT/ui_main2.xml" "무선 디버깅 설정")
-if [ -z "$XY" ]; then adb shell input swipe 540 1800 540 300 400; sleep 1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_main3.xml" >/dev/null 2>&1; XY=$(python3 ci/find_text.py "$OUT/ui_main3.xml" "무선 디버깅 설정"); fi
+if [ -z "$XY" ]; then adb shell input swipe $X $Y1 $X $Y2 400; sleep 1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_main3.xml" >/dev/null 2>&1; XY=$(python3 ci/find_text.py "$OUT/ui_main3.xml" "무선 디버깅 설정"); fi
 if [ -n "$XY" ]; then adb shell input tap $XY; sleep 3; adb exec-out screencap -p > "$OUT/screen_5_setup.png"; fi
 
 phase P9_end
