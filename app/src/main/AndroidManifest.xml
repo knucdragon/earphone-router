@@ -19,6 +19,9 @@
         tools:ignore="ProtectedPermissions" />
 
     <queries>
+        <!-- 자동 테스트용 플레이어 (홈 화면 아이콘이 없어서 따로 선언) -->
+        <package android:name="com.feather.testplayer.a" />
+        <package android:name="com.feather.testplayer.b" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
