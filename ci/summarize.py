@@ -19,6 +19,7 @@ EXPECT = {
     "P3_direct_then_aa_restarted": (2, 25, "verify routed=2"),
     "P4_direct_stopped": (25, 25, None),
     "P5_earphone_first_then_aa": (2, 25, None),
+    "P5b_no_earphone": (25, 25, "result=OK cleared"),
     "P6_helper_after_aa": (25, 25, "verify=aa_first"),
     "P7_helper_then_aa_restarted": (2, 25, "verify routed=2"),
 }
@@ -29,6 +30,7 @@ DESC = {
     "P3_direct_then_aa_restarted": "[앱 권한] 오토 다시 연결 → 자동 적용",
     "P4_direct_stopped": "끄면 원래대로 오토로 돌아감",
     "P5_earphone_first_then_aa": "[자동 선택] 이어폰 먼저, 그다음 오토 연결 (흔한 순서)",
+    "P5b_no_earphone": "이어폰이 없으면 고른 앱도 차(오토)로 나감",
     "P6_helper_after_aa": "[무선 디버깅] 오토가 먼저 연결된 뒤 켬 → 감지·안내",
     "P7_helper_then_aa_restarted": "[무선 디버깅] 오토 다시 연결 → 자동 적용",
 }
@@ -46,7 +48,7 @@ def parse(path):
     notes = {}
     with open(path, errors="replace") as f:
         for line in f:
-            m = re.search(r"ERPHASE.*?:\s*(P\d+_\w+)", line)
+            m = re.search(r"ERPHASE.*?:\s*(P\d+\w*)", line)
             if m:
                 phase = m.group(1)
                 route.setdefault(phase, {})

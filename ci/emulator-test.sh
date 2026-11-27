@@ -74,6 +74,12 @@ sleep 6
 fakeaa_start
 sleep 12
 snap P5
+
+phase P5b_no_earphone
+# 이어폰이 하나도 없으면(자동 모드: 유선·블루투스만 후보) 규칙을 지워 고른 앱도 차(오토)로 가야 함
+send --es cmd auto --es targets $A --ei mode 0
+sleep 12
+
 phase P5_end
 send --es cmd stop
 sleep 4
