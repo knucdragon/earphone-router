@@ -158,6 +158,21 @@ public class MainActivity extends Activity {
             b.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
             w.addView(b);
             c.addView(w);
+        } else if (prefs.way() == Prefs.WAY_HELPER && prefs.paired()
+                && !com.feather.earphone.adb.AdbActions.usbDebuggingOn(this)) {
+            LinearLayout w = Ui.box(this, "USB 디버깅이 꺼져 있어요. 이대로면 와이파이를 벗어날 때 권한 서버도 꺼져서, "
+                    + "오토 연결 뒤에 이어폰을 꽂으면 자동으로 안 바뀌어요.", Ui.WARN_SOFT, Ui.WARN);
+            Button b = Ui.button(this, "USB 디버깅 켜기", true);
+            b.setOnClickListener(v -> {
+                prefs.setKeepUsbDebugging(true);
+                if (!com.feather.earphone.adb.AdbActions.canWriteSecureSettings(this)
+                        || !com.feather.earphone.adb.AdbActions.setUsbDebugging(this, true)) {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                }
+                root.postDelayed(this::render, 800);
+            });
+            w.addView(b);
+            c.addView(w);
         } else if (prefs.way() == Prefs.WAY_DIRECT && !prefs.paired() && slotKinds(prefs.probedSlots()) != null) {
             LinearLayout w = Ui.box(this, "무선 디버깅을 한 번 설정해 두면 오토가 먼저 연결된 뒤에 "
                     + slotKinds(prefs.probedSlots()) + "을 연결해도 바로 바뀌어요. (선택)", Ui.ACCENT_SOFT, Ui.ACCENT);

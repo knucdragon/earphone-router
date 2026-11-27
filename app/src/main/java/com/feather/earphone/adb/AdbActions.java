@@ -42,6 +42,22 @@ public final class AdbActions {
         return Settings.Global.getInt(c.getContentResolver(), ADB_WIFI, 0) == 1;
     }
 
+    /** USB 디버깅. 이게 켜져 있어야 무선 디버깅을 꺼도(와이파이를 벗어나도) adbd와 권한 서버가 살아 있음 */
+    public static boolean usbDebuggingOn(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+    }
+
+    public static boolean setUsbDebugging(Context c, boolean on) {
+        try {
+            lastSelfToggle = System.currentTimeMillis();
+            Settings.Global.putInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, on ? 1 : 0);
+            return true;
+        } catch (SecurityException e) {
+            L.w("adb: cannot toggle usb debugging", e);
+            return false;
+        }
+    }
+
     public static boolean wifiConnected(Context c) {
         return wifiNetwork(c, false) != null;
     }
@@ -167,13 +183,10 @@ public final class AdbActions {
             }
             String r = connectAndLaunch(c);
             if (!r.startsWith("OK")) return r;
-            if (turnedOn) {
-                String settled = settle(c);
-                leaveOn = settled.contains("kept");
-                turnedOn = false; // settle()가 알아서 정리함
-                return "OK " + settled;
-            }
-            return r;
+            String settled = settle(c);
+            leaveOn = settled.contains("kept");
+            turnedOn = false; // settle()가 알아서 정리함
+            return "OK " + settled;
         } catch (Exception e) {
             L.w("ensureHelper failed", e);
             return "FAIL " + e.getMessage();
@@ -206,14 +219,27 @@ public final class AdbActions {
     }
 
     /**
-     * 권한 서버를 띄운 뒤 무선 디버깅을 원래대로 끔 (배터리·보안).
-     * 이 폰이 무선 디버깅을 끌 때 서버까지 같이 끄면, 다시 켜서 서버를 띄우고 켜 둔 채로 둠.
+     * 권한 서버를 띄운 뒤 정리함.
+     * - 안드로이드는 무선 디버깅과 USB 디버깅이 둘 다 꺼지면 adbd를 멈추면서 adbd가 띄운 프로세스를 모두 끔.
+     *   그래서 USB 디버깅은 켜 둠(사용자가 직접 끈 경우는 존중). 그래야 와이파이를 벗어나도(차 안) 서버가 살아 있음.
+     * - 무선 디버깅은 다시 끔(배터리·보안). 그래도 서버가 꺼지는 폰이면 무선 디버깅을 켜 둔 채로 둠.
+     * - 7일 동안 안 쓰면 페어링이 풀리는 기능을 끔(재부팅이 드문 폰에서 다시 페어링하지 않게).
      *
-     * @return "off" (끔, 서버 유지) / "kept" (켜 둠) / "skip" (끌 수 없음)
+     * @return "off" (무선 디버깅 끔, 서버 유지) / "kept" (켜 둠) / "skip" (권한 없음)
      */
     public static String settle(Context c) throws Exception {
         Prefs p = new Prefs(c);
-        if (!canWriteSecureSettings(c) || !wirelessDebuggingOn(c)) return "skip";
+        if (!canWriteSecureSettings(c)) return "skip";
+        try {
+            Settings.Global.putLong(c.getContentResolver(), "adb_allowed_connection_time", 0L);
+        } catch (Exception e) {
+            L.w("adb: cannot disable authorization timeout", e);
+        }
+        if (!usbDebuggingOn(c) && p.keepUsbDebugging()) {
+            setUsbDebugging(c, true);
+            Thread.sleep(1500);
+        }
+        if (!wirelessDebuggingOn(c)) return "off";
         if (p.keepAdbOn()) return "kept";
         disconnectQuietly(c);
         if (!setWirelessDebugging(c, false)) return "skip";
@@ -224,7 +250,7 @@ public final class AdbActions {
             return "off";
         }
         L.i("adb: helper stopped with wireless debugging, keeping it on");
-        p.setKeepAdbOn(true);
+        if (usbDebuggingOn(c)) p.setKeepAdbOn(true); // USB 디버깅이 켜져 있는데도 꺼지는 폰
         setWirelessDebugging(c, true);
         Thread.sleep(2500);
         String r = connectAndLaunch(c);

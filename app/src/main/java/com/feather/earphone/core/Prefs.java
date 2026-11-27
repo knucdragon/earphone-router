@@ -118,6 +118,10 @@ public final class Prefs {
     public boolean keepAdbOn() { return sp.getBoolean("keepAdbOn", false); }
     public void setKeepAdbOn(boolean v) { sp.edit().putBoolean("keepAdbOn", v).apply(); }
 
+    /** 권한 서버 유지를 위해 USB 디버깅을 켜 둘지 (사용자가 직접 끄면 false로 바뀜) */
+    public boolean keepUsbDebugging() { return sp.getBoolean("keepUsb", true); }
+    public void setKeepUsbDebugging(boolean v) { sp.edit().putBoolean("keepUsb", v).apply(); }
+
     public String lastStatus() { return sp.getString("status", ""); }
     public void setLastStatus(String s) { sp.edit().putString("status", s).apply(); }
 

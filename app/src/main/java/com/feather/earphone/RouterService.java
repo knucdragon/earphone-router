@@ -67,6 +67,7 @@ public class RouterService extends Service {
     private ConnectivityManager.NetworkCallback wifiCallback;
     private volatile String notifText = "준비 중";
     private ContentObserver adbObserver;
+    private ContentObserver usbObserver;
     private int deviceRetry;
     /** 이번 '오토가 먼저' 상황에서 이미 한 번 다시 등록했는지 */
     private boolean reRegistered;
@@ -143,6 +144,17 @@ public class RouterService extends Service {
         };
         getContentResolver().registerContentObserver(Settings.Global.getUriFor("adb_wifi_enabled"), false,
                 adbObserver);
+        // 사용자가 USB 디버깅을 직접 끄거나 켜면 그 뜻을 기억함 (끈 걸 앱이 다시 켜지 않게)
+        usbObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+            @Override
+            public void onChange(boolean selfChange) {
+                if (System.currentTimeMillis() - AdbActions.lastSelfToggle < 15_000) return;
+                prefs.setKeepUsbDebugging(AdbActions.usbDebuggingOn(RouterService.this));
+                sendBroadcast(new Intent(STATUS_CHANGED).setPackage(getPackageName()));
+            }
+        };
+        getContentResolver().registerContentObserver(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false,
+                usbObserver);
     }
 
     @Override
@@ -544,6 +556,7 @@ public class RouterService extends Service {
     public void onDestroy() {
         am.unregisterAudioDeviceCallback(deviceCallback);
         getContentResolver().unregisterContentObserver(adbObserver);
+        getContentResolver().unregisterContentObserver(usbObserver);
         try {
             getSystemService(ConnectivityManager.class).unregisterNetworkCallback(wifiCallback);
         } catch (Exception ignored) {

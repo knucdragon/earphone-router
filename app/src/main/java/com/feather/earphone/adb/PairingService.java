@@ -136,7 +136,8 @@ public class PairingService extends Service {
             state = "완료";
             finish(settled.startsWith("off")
                     ? "설정 완료! 무선 디버깅은 다시 꺼 뒀어요. 재부팅해도 와이파이에 연결되면 알아서 켜져요."
-                    : "설정 완료! 이 폰은 무선 디버깅을 켜 둬야 해서 켜 둔 채로 뒀어요. 재부팅해도 알아서 켜져요.");
+                    : "설정 완료! 이 폰은 무선 디버깅을 켜 둬야 해서 켜 둔 채로 뒀어요. 와이파이를 벗어나면 "
+                            + "권한 서버가 꺼질 수 있어요.");
         } catch (Exception e) {
             L.w("pairing failed", e);
             busy = false;

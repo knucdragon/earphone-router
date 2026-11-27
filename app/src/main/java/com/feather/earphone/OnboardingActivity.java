@@ -48,6 +48,9 @@ public class OnboardingActivity extends Activity {
     static final String CHECK = "check";
     static final String DONE = "done";
 
+    static final String DEV_NOTE = "참고: 개발자 옵션과 USB 디버깅을 켜 둔 채로 써야 해요(앱이 알아서 켜요). "
+            + "일부 은행·증권 앱은 이게 켜져 있으면 실행을 막을 수 있어요.";
+
     private Prefs prefs;
     private final List<String> pages = new ArrayList<>();
     private int index;
@@ -418,8 +421,7 @@ public class OnboardingActivity extends Activity {
                 t.setPadding(0, Ui.dp(this, 6), 0, 0);
                 box.addView(t);
                 content.addView(box);
-                content.addView(Ui.box(this, "참고: 개발자 옵션을 켜야 해요. 일부 은행·증권 앱은 개발자 옵션이 켜져 있으면 "
-                        + "실행을 막을 수 있어요.", Ui.GRAY_SOFT, Ui.SUB));
+                content.addView(Ui.box(this, DEV_NOTE, Ui.GRAY_SOFT, Ui.SUB));
                 primary("무선 디버깅 설정하기", v -> startActivity(new Intent(this, SetupActivity.class)));
                 secondary("나중에 할게요", v -> next());
             } else {
@@ -433,8 +435,7 @@ public class OnboardingActivity extends Activity {
             title("이 폰은 처음 한 번\n설정이 필요해요",
                     "이 폰은 다른 앱 소리 길을 바꾸려면 시스템 권한이 있어야 해요. 무선 디버깅으로 처음 한 번만 설정하면 "
                             + "그다음부터는 재부팅해도 알아서 켜져요.");
-            content.addView(Ui.box(this, "참고: 개발자 옵션을 켜야 해요. 일부 은행·증권 앱은 개발자 옵션이 켜져 있으면 "
-                    + "실행을 막을 수 있어요.", Ui.GRAY_SOFT, Ui.SUB));
+            content.addView(Ui.box(this, DEV_NOTE, Ui.GRAY_SOFT, Ui.SUB));
             primary("설정하기 (3분)", v -> startActivity(new Intent(this, SetupActivity.class)));
             secondary("나중에 할게요", v -> next());
         }
