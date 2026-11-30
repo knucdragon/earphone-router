@@ -110,14 +110,15 @@ public final class AdbActions {
 
     public static String exec(Context c, String cmd) throws Exception {
         AdbManager m = AdbManager.get(c);
-        try (AdbStream s = m.openStream("shell:" + cmd)) {
-            InputStream in = s.openInputStream();
-            ByteArrayOutputStream bo = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            int n;
-            long until = System.currentTimeMillis() + 15_000;
-            while (System.currentTimeMillis() < until && (n = in.read(buf)) > 0) bo.write(buf, 0, n);
-            return bo.toString(StandardCharsets.UTF_8.name()).trim();
+        AdbStream s = m.openStream("shell:" + cmd);
+        try {
+            return ShellOutput.readAll(s, 20_000);
+        } finally {
+            try {
+                s.close();
+            } catch (Exception ignored) {
+                // 이미 닫힘
+            }
         }
     }
 
