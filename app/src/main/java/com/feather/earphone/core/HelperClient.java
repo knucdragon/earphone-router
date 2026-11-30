@@ -23,7 +23,7 @@ public final class HelperClient {
     public List<String> send(String... commands) {
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 1500);
-            s.setSoTimeout(8000);
+            s.setSoTimeout(20000);
             BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
             OutputStream out = s.getOutputStream();
             out.write(("AUTH " + token + "\n").getBytes(StandardCharsets.UTF_8));
@@ -85,6 +85,12 @@ public final class HelperClient {
 
     public String reapply() {
         List<String> r = send("REAPPLY");
+        return r == null || r.isEmpty() ? null : r.get(0);
+    }
+
+    /** 점검용 오토 흉내 켜기(연장)/끄기. "OK on" / "OK off" / "FAIL …", 서버가 없으면 null */
+    public String fakeAa(boolean on) {
+        List<String> r = send("FAKEAA " + (on ? 1 : 0));
         return r == null || r.isEmpty() ? null : r.get(0);
     }
 

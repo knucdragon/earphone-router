@@ -62,6 +62,21 @@ public class TestReceiver extends BroadcastReceiver {
                 context.startActivity(i);
                 break;
             }
+            case "fakeaa": {
+                // 권한 서버 안의 오토 흉내 켜기/끄기 (점검 기능 시험용)
+                final boolean on = intent.getBooleanExtra("on", true);
+                final PendingResult pr = goAsync();
+                new Thread(() -> {
+                    String r = new com.feather.earphone.core.HelperClient(p.helperToken(), p.helperPort()).fakeAa(on);
+                    com.feather.earphone.core.L.i("TESTRESULT fakeaa " + (on ? "on" : "off") + " result=" + r);
+                    pr.finish();
+                }).start();
+                break;
+            }
+            case "earphonetest": {
+                context.startActivity(new Intent(context, EarphoneTestActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            }
             case "setup": {
                 context.startActivity(new Intent(context, SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 break;

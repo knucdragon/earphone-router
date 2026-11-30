@@ -122,6 +122,10 @@ public final class Prefs {
     public boolean keepUsbDebugging() { return sp.getBoolean("keepUsb", true); }
     public void setKeepUsbDebugging(boolean v) { sp.edit().putBoolean("keepUsb", v).apply(); }
 
+    /** 'C타입 이어폰 점검' 결과: "" 안 함, "ok|<기기 종류>" 성공, "fail|<기기 종류>|<이유>" 실패 */
+    public String lateTest() { return sp.getString("lateTest", ""); }
+    public void setLateTest(String v) { sp.edit().putString("lateTest", v).apply(); }
+
     public String lastStatus() { return sp.getString("status", ""); }
     public void setLastStatus(String s) { sp.edit().putString("status", s).apply(); }
 

@@ -173,11 +173,22 @@ public class MainActivity extends Activity {
             });
             w.addView(b);
             c.addView(w);
-        } else if (prefs.way() == Prefs.WAY_DIRECT && !prefs.paired() && slotKinds(prefs.probedSlots()) != null) {
+        } else if (prefs.way() == Prefs.WAY_DIRECT && !prefs.paired()
+                && (slotKinds(prefs.probedSlots()) != null || android.os.Build.VERSION.SDK_INT >= 35)) {
+            String what = slotKinds(prefs.probedSlots()) != null ? slotKinds(prefs.probedSlots()) : "이어폰";
             LinearLayout w = Ui.box(this, "무선 디버깅을 한 번 설정해 두면 오토가 먼저 연결된 뒤에 "
-                    + slotKinds(prefs.probedSlots()) + "을 연결해도 바로 바뀌어요. (선택)", Ui.ACCENT_SOFT, Ui.ACCENT);
+                    + what + "을 꽂아도 바로 바뀌게 할 수 있어요. (선택)", Ui.ACCENT_SOFT, Ui.ACCENT);
             Button b = Ui.button(this, "무선 디버깅 설정하기", false);
             b.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
+            w.addView(b);
+            c.addView(w);
+        }
+
+        if (helperReady() && !prefs.lateTest().startsWith("ok")) {
+            LinearLayout w = Ui.box(this, "오토 연결 뒤에 C타입 이어폰을 꽂아도 바뀌는지, 차 없이 폰에서 1분 만에 "
+                    + "확인할 수 있어요.", Ui.ACCENT_SOFT, Ui.ACCENT);
+            Button b = Ui.button(this, "C타입 이어폰 점검하기", true);
+            b.setOnClickListener(v -> startActivity(new Intent(this, EarphoneTestActivity.class)));
             w.addView(b);
             c.addView(w);
         }
@@ -198,27 +209,36 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    /** 대기 규칙 종류 목록을 '유선 이어폰·블루투스 이어폰' 같은 말로 바꿈 (없으면 null) */
+    /** 대기 규칙 종류 목록을 'C타입 이어폰·블루투스 이어폰' 같은 말로 바꿈 (없으면 null) */
     static String slotKinds(String caps) {
         if (caps == null || caps.isEmpty() || caps.equals("-") || caps.equals("unsupported")) return null;
-        boolean wired = false, bt = false;
+        boolean usb = false, jack = false, bt = false;
         for (String t : caps.split(",")) {
             try {
                 int type = Integer.parseInt(t.trim());
-                if (DevicePicker.isWired(type)) wired = true;
+                if (DevicePicker.isUsb(type)) usb = true;
+                else if (DevicePicker.isWired(type)) jack = true;
                 if (DevicePicker.isBluetooth(type)) bt = true;
             } catch (NumberFormatException ignored) {
             }
         }
-        if (wired && bt) return "유선·블루투스 이어폰";
-        if (wired) return "유선 이어폰";
-        if (bt) return "블루투스 이어폰";
-        return null;
+        List<String> parts = new java.util.ArrayList<>();
+        if (usb) parts.add("C타입 이어폰");
+        if (jack) parts.add("3.5mm 이어폰");
+        if (bt) parts.add("블루투스 이어폰");
+        return parts.isEmpty() ? null : String.join("·", parts);
+    }
+
+    private boolean helperReady() {
+        return prefs.way() == Prefs.WAY_HELPER && prefs.paired() && android.os.Build.VERSION.SDK_INT >= 35;
     }
 
     private String lateConnectText() {
+        String lt = prefs.lateTest();
+        if (lt.startsWith("ok")) return "점검 완료: 오토가 먼저 연결돼 있어도 C타입 이어폰을 꽂으면 바로 바뀌어요.";
+        if (lt.startsWith("fail")) return "점검 결과: 이 폰은 오토 연결 뒤에 꽂으면 안 바뀌어요. 이어폰을 오토보다 먼저 꽂아 주세요.";
         String kinds = prefs.way() == Prefs.WAY_HELPER ? slotKinds(prefs.helperSlots()) : null;
-        if (kinds != null) return "오토가 먼저 연결돼 있어도 " + kinds + "을 연결하면 바로 바뀌어요.";
+        if (kinds != null) return "오토가 먼저 연결돼 있어도 " + kinds + "을 연결하면 바로 바뀌어요. (점검 전)";
         return "이어폰을 먼저 연결하고 오토를 연결하는 순서가 가장 확실해요.";
     }
 
@@ -387,6 +407,9 @@ public class MainActivity extends Activity {
         Button setup = Ui.button(this, "무선 디버깅 설정", false);
         setup.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
         c.addView(setup);
+        Button check = Ui.button(this, "C타입 이어폰 점검", false);
+        check.setOnClickListener(v -> startActivity(new Intent(this, EarphoneTestActivity.class)));
+        c.addView(check);
         Button guide = Ui.button(this, "처음 설정 다시 보기", false);
         guide.setOnClickListener(v -> startActivity(new Intent(this, OnboardingActivity.class)));
         c.addView(guide);

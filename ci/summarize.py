@@ -27,6 +27,10 @@ EXPECT = {
     "Q2_earphone_after_aa": (2, 25, "active=true result=0"),
     "Q3_earphone_removed": (25, 25, "active=false result=0"),
     "Q4_earphone_again": (2, 25, "active=true result=0"),
+    "T1_inhelper_aa_no_earphone": (25, 25, "fakeaa on result=OK on"),
+    "T2_earphone_after_inhelper_aa": (2, 25, None),
+    "T3_inhelper_aa_off": (2, 2, "fakeaa off result=OK off"),
+    "T4_check_screen": (25, 25, "earphonetest state=PLUG"),
 }
 DESC = {
     "P0_baseline": "기본 상태 (오토 없음)",
@@ -43,6 +47,10 @@ DESC = {
     "Q2_earphone_after_aa": "[대기 규칙] 오토 연결 뒤에 이어폰 연결 → 자동으로 이어폰",
     "Q3_earphone_removed": "[대기 규칙] 이어폰 분리 → 다시 차로",
     "Q4_earphone_again": "[대기 규칙] 이어폰 다시 연결 → 다시 이어폰",
+    "T1_inhelper_aa_no_earphone": "[점검 기능] 권한 서버 안의 오토 흉내가 소리를 가로챔",
+    "T2_earphone_after_inhelper_aa": "[점검 기능] 오토 흉내 켠 뒤 이어폰 연결 → 이어폰",
+    "T3_inhelper_aa_off": "[점검 기능] 오토 흉내를 끄면 원래대로",
+    "T4_check_screen": "[점검 기능] 점검 화면이 오토 흉내를 켜고 '이어폰을 꽂아 주세요'까지 진행",
 }
 
 
@@ -58,7 +66,7 @@ def parse(path):
     notes = {}
     with open(path, errors="replace") as f:
         for line in f:
-            m = re.search(r"ERPHASE.*?:\s*([PQ]\d+\w*)", line)
+            m = re.search(r"ERPHASE.*?:\s*([PQT]\d+\w*)", line)
             if m:
                 phase = m.group(1)
                 route.setdefault(phase, {})
@@ -70,7 +78,7 @@ def parse(path):
             if m:
                 route[phase].setdefault((m.group(1), m.group(2)), []).append(int(m.group(3)))
                 continue
-            m = re.search(r"(TESTRESULT .*|FAKEAA.*registered.*|helper: (started|apply|slots|sim|cgroup).*|slot: .*|probe: .*)", line)
+            m = re.search(r"(TESTRESULT .*|FAKEAA.*registered.*|helper: (started|apply|slots|sim|cgroup|fakeaa).*|slot: .*|probe: .*)", line)
             if m:
                 notes[phase].append(m.group(1).strip())
     return route, notes
@@ -98,7 +106,10 @@ def report(folder, api):
     passed = {}
     for ph, (ea, eb, note) in EXPECT.items():
         desc = DESC[ph]
-        if ph.startswith("Q") and api.isdigit() and int(api) < 35:
+        if ph == "T4_check_screen" and api.isdigit() and int(api) < 35:
+            desc += " (안드로이드 14: '15 이상에서만 돼요' 안내)"
+            ea, eb, note = 2, 2, "earphonetest state=UNSUPPORTED"
+        elif (ph.startswith("Q") or ph == "T2_earphone_after_inhelper_aa") and api.isdigit() and int(api) < 35:
             # 안드로이드 14에는 규칙 내용 바꾸기 기능이 없어서 대기 규칙이 동작하지 않음 → 안전하게 차로 유지돼야 함
             if ea == 2:
                 desc += " (안드로이드 14 미지원 → 차로 유지)"
@@ -121,7 +132,7 @@ def report(folder, api):
         out.append(f"참고: 권한 서버 cgroup 이동 {'됨' if ok else '안 됨 (USB 디버깅을 켜 둬서 유지)'}")
     out.append("")
     out.append("<details><summary>단계별 기록</summary>\n")
-    for ph in list(EXPECT) + ["P8_tone", "Q0_standby_setup", "P9_screens"]:
+    for ph in list(EXPECT) + ["P8_tone", "Q0_standby_setup", "T0_inhelper_setup", "P9_screens"]:
         n = notes.get(ph, [])
         if n:
             out.append(f"- **{ph}**")

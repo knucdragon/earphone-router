@@ -50,6 +50,7 @@
             android:exported="false"
             android:launchMode="singleTop" />
         <activity android:name=".AppPickerActivity" android:exported="false" />
+        <activity android:name=".EarphoneTestActivity" android:exported="false" />
         <activity android:name=".SetupActivity" android:exported="false" />
 
         <service

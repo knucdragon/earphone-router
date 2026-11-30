@@ -126,6 +126,7 @@ public final class RouterServer {
             line = line.trim();
             if (line.equals("PING")) {
                 write(out, "PONG " + HelperProtocol.VERSION + " " + (ROUTER.isActive() ? 1 : 0) + " " + lastResult
+                        + " fakeaa=" + FakeAuto.state()
                         + " slots=" + (SLOTS.capability().isEmpty() ? "-" : SLOTS.capability()));
             } else if (line.startsWith("SET ")) {
                 String[] p = line.split(" ");
@@ -184,8 +185,32 @@ public final class RouterServer {
                 L.i("helper: sim connected=" + simConnected);
                 main.post(RouterServer::applyNow);
                 write(out, "OK sim " + simConnected);
+            } else if (line.startsWith("FAKEAA ")) {
+                // 점검용 오토 흉내 켜기(연장 포함)/끄기. 켤 때는 가로채기가 실제로 켜질 때까지 기다림
+                final boolean on = line.endsWith("1");
+                final Object lock = new Object();
+                final String[] result = new String[1];
+                main.post(() -> {
+                    String r = on ? FakeAuto.start() : FakeAuto.stop();
+                    synchronized (lock) {
+                        result[0] = r;
+                        lock.notifyAll();
+                    }
+                });
+                synchronized (lock) {
+                    long until = System.currentTimeMillis() + 5000;
+                    while (result[0] == null && System.currentTimeMillis() < until) lock.wait(500);
+                }
+                String r = result[0] == null ? "FAIL timeout" : result[0];
+                if (on && r.startsWith("OK")) {
+                    long until = System.currentTimeMillis() + 12_000;
+                    while (FakeAuto.state().equals("starting") && System.currentTimeMillis() < until) Thread.sleep(200);
+                    r = FakeAuto.state().equals("on") ? "OK on" : "FAIL " + FakeAuto.state();
+                }
+                write(out, r);
             } else if (line.equals("STOP")) {
                 main.post(() -> {
+                    FakeAuto.stop();
                     ROUTER.release();
                     SLOTS.release();
                     L.i("helper: stopped by app");
@@ -244,11 +269,13 @@ public final class RouterServer {
             String apk = System.getProperty("java.class.path", "");
             if (!apk.isEmpty() && !new java.io.File(apk.split(":")[0]).exists()) {
                 L.i("helper: app removed or updated, exiting");
+                FakeAuto.stop();
                 ROUTER.release();
                 SLOTS.release();
                 System.exit(0);
                 return;
             }
+            FakeAuto.checkKeepAlive();
             if (!testMode && SlotRouter.supported()) {
                 // 처음엔 꽂혀 있어서 대기 규칙을 못 만든 종류는, 빠진 뒤에 한 번 더 시도
                 Set<Integer> present = new HashSet<>();

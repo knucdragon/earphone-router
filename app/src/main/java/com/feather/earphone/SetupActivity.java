@@ -134,7 +134,15 @@ public class SetupActivity extends Activity {
                     "재부팅해도 와이파이에 연결되면 알아서 켜져요."));
             c.addView(Ui.box(this, "개발자 옵션과 USB 디버깅은 켜 둔 채로 두세요. 끄면 권한 서버가 꺼지고, "
                     + "그동안은 기본 방식으로 동작해요.", Ui.GRAY_SOFT, Ui.SUB));
-            Button fin = Ui.button(this, "다 됐어요", true);
+            if (Build.VERSION.SDK_INT >= 35) {
+                Button test = Ui.button(this, "C타입 이어폰 점검하기 (1분)", true);
+                test.setOnClickListener(v -> {
+                    prefs.setWay(Prefs.WAY_HELPER);
+                    startActivity(new Intent(this, EarphoneTestActivity.class));
+                });
+                c.addView(test);
+            }
+            Button fin = Ui.button(this, "다 됐어요", Build.VERSION.SDK_INT < 35);
             fin.setOnClickListener(v -> {
                 prefs.setWay(Prefs.WAY_HELPER);
                 if (prefs.enabled()) RouterService.refresh(this);

@@ -147,6 +147,37 @@ sleep 14
 snap Q4
 
 phase Q5_end
+
+phase T0_inhelper_setup
+# 점검 기능: 바깥 가짜 오토는 끄고, 권한 서버 안의 오토 흉내(FAKEAA)로 같은 상황을 만듦
+fakeaa_stop
+send --es cmd sim --ez on false
+sleep 6
+
+phase T1_inhelper_aa_no_earphone
+send --es cmd fakeaa --ez on true
+sleep 14
+
+phase T2_earphone_after_inhelper_aa
+send --es cmd sim --ez on true
+sleep 14
+
+phase T3_inhelper_aa_off
+send --es cmd fakeaa --ez on false
+sleep 12
+
+phase T4_check_screen
+# 점검 화면을 실제로 띄워서 '이어폰을 꽂아 주세요' 단계까지 가는지 확인 (에뮬레이터에는 C타입 이어폰이 없어 거기서 멈춤)
+send --es cmd sim --ez on false
+adb shell am start -n $APP/.MainActivity
+sleep 4
+send --es cmd earphonetest
+sleep 22
+adb exec-out screencap -p > "$OUT/screen_6_earphonetest.png"
+adb shell input keyevent 4
+sleep 4
+
+phase T5_end
 adb shell cat /data/local/tmp/helper2.log > "$OUT/helper2.log" 2>&1 || true
 
 phase P9_screens

@@ -81,11 +81,20 @@ public class RouterService extends Service {
     private int lastWay = -1;
 
     public static void refresh(Context c) {
-        c.startForegroundService(new Intent(c, RouterService.class).setAction(ACTION_REFRESH));
+        start(c, ACTION_REFRESH);
     }
 
     public static void playTone(Context c) {
-        c.startForegroundService(new Intent(c, RouterService.class).setAction(ACTION_TONE));
+        start(c, ACTION_TONE);
+    }
+
+    private static void start(Context c, String action) {
+        try {
+            c.startForegroundService(new Intent(c, RouterService.class).setAction(action));
+        } catch (Exception e) {
+            // 앱이 뒤에 있을 때 시스템이 막는 경우 (이미 실행 중이면 다음 기회에 반영됨)
+            L.w("service start blocked: " + action, e);
+        }
     }
 
     @Override
@@ -462,7 +471,7 @@ public class RouterService extends Service {
             return;
         }
         if (r.detail.startsWith("registered")) reRegistered = true; // 방금 새로 등록했으면 또 할 필요 없음
-        int routed = probeRoute();
+        int routed = com.feather.earphone.core.RouteProbe.probe();
         L.i("TESTRESULT verify routed=" + routed + " want=" + dev.getType());
         if (routed == dev.getType()) {
             reRegistered = false;
@@ -472,7 +481,7 @@ public class RouterService extends Service {
         if (!reRegistered) {
             reRegistered = true;
             reRegister.run();
-            routed = probeRoute();
+            routed = com.feather.earphone.core.RouteProbe.probe();
             L.i("TESTRESULT verify-after-reregister routed=" + routed);
             if (routed == dev.getType()) {
                 updateNotification(Prefs.STATUS_OK, appNames + " → " + DevicePicker.label(dev) + suffix);
@@ -483,37 +492,6 @@ public class RouterService extends Service {
         updateNotification(Prefs.STATUS_WAIT, "오토가 이어폰보다 먼저 연결돼서 지금은 차로 나와요. "
                 + "오토 연결을 한 번 끊었다 다시 연결하면 " + DevicePicker.label(dev) + "로 바뀌어요" + suffix);
         schedule(10_000);
-    }
-
-    /** 이 앱에서 소리 없는 짧은 소리를 내 보고 실제로 어느 기기로 나가는지 확인 */
-    private int probeRoute() {
-        int rate = 48000;
-        short[] silence = new short[rate / 4];
-        AudioTrack t = new AudioTrack.Builder()
-                .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate)
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .setBufferSizeInBytes(silence.length * 2)
-                .build();
-        int type = -1;
-        try {
-            t.write(silence, 0, silence.length);
-            t.play();
-            for (int i = 0; i < 5 && type == -1; i++) {
-                Thread.sleep(80);
-                AudioDeviceInfo d = t.getRoutedDevice();
-                if (d != null) type = d.getType();
-            }
-        } catch (Exception e) {
-            L.w("probeRoute failed", e);
-        } finally {
-            t.release();
-        }
-        return type;
     }
 
     /** 확인용 소리 (도-미-솔). 이 앱도 규칙에 들어 있어서, 규칙이 통하면 이어폰에서 들림. */

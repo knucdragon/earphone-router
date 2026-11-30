@@ -406,17 +406,21 @@ public class OnboardingActivity extends Activity {
             return;
         }
         String kinds = MainActivity.slotKinds(slots);
+        // 안드로이드 15 이상은 무선 디버깅으로 '오토 뒤에 꽂아도 바뀌기'가 될 수 있음 (실제 되는지는 설정 후 점검)
+        boolean offer = kinds != null || Build.VERSION.SDK_INT >= 35;
+        String what = kinds != null ? kinds : "이어폰";
         if (directOk) {
             content.addView(hero(R.drawable.ic_check, Ui.OK_SOFT, Ui.OK));
             title("이 폰은 바로 쓸 수 있어요", null);
             TextView d = Ui.text(this, "추가 설정 없이 지금 바로 동작해요.", 16, Ui.SUB, false);
             d.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 8));
             content.addView(d);
-            if (kinds != null) {
+            if (offer) {
                 LinearLayout box = Ui.box(this, null, Ui.ACCENT_SOFT, Ui.ACCENT);
                 box.addView(Ui.text(this, "한 가지 더 해 두면 편해요 (선택)", 16, Ui.ACCENT, true));
                 TextView t = Ui.text(this, "지금 방식은 이어폰을 오토보다 먼저 연결해야 해요. 무선 디버깅을 한 번 설정해 두면 "
-                        + "오토가 먼저 연결된 뒤에 " + kinds + "을 연결해도 바로 이어폰으로 바뀌어요. 3분쯤 걸려요.",
+                        + "오토가 먼저 연결된 뒤에 " + what + "을 꽂아도 바로 이어폰으로 바뀌게 할 수 있어요. "
+                        + "설정이 끝나면 차 없이 폰에서 되는지 바로 점검해요. 3분쯤 걸려요.",
                         14, Ui.TEXT, false);
                 t.setPadding(0, Ui.dp(this, 6), 0, 0);
                 box.addView(t);

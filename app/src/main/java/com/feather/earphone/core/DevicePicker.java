@@ -24,6 +24,11 @@ public final class DevicePicker {
                 || type == AudioDeviceInfo.TYPE_USB_DEVICE;
     }
 
+    /** C타입(USB) 이어폰 */
+    public static boolean isUsb(int type) {
+        return type == AudioDeviceInfo.TYPE_USB_HEADSET || type == AudioDeviceInfo.TYPE_USB_DEVICE;
+    }
+
     public static boolean isBluetooth(int type) {
         return type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
                 || type == 26 /* TYPE_BLE_HEADSET (API 31) */;
@@ -106,6 +111,7 @@ public final class DevicePicker {
     public static String label(AudioDeviceInfo d) {
         if (d == null) return "없음";
         int t = d.getType();
+        if (isUsb(t)) return "C타입 이어폰";
         if (isWired(t)) return "유선 이어폰";
         if (isBluetooth(t)) {
             CharSequence name = d.getProductName();
