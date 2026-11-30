@@ -174,10 +174,11 @@ sleep 4
 send --es cmd earphonetest
 sleep 22
 adb exec-out screencap -p > "$OUT/screen_6_earphonetest.png"
-adb shell input keyevent 4
-sleep 4
 
 phase T5_end
+# 화면을 닫으면 오토 흉내도 꺼짐 (단계 기록이 섞이지 않게 단계를 나눈 뒤 닫음)
+adb shell input keyevent 4
+sleep 4
 adb shell cat /data/local/tmp/helper2.log > "$OUT/helper2.log" 2>&1 || true
 
 phase P9_screens
@@ -209,7 +210,9 @@ adb shell input swipe $X $Y2 $X $Y1 300
 adb shell input swipe $X $Y2 $X $Y1 300
 adb shell input swipe $X $Y2 $X $Y1 300
 sleep 1
-# 3) 앱 고르기
+# 3) 앱 고르기 ('+ 앱 추가'가 첫 화면 아래에 있어서 조금 내림)
+adb shell input swipe $X $Y1 $X $((H*50/100)) 400
+sleep 2
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb pull /sdcard/ui.xml "$OUT/ui_main.xml" >/dev/null 2>&1
 XY=$(python3 ci/find_text.py "$OUT/ui_main.xml" "+ 앱 추가")
