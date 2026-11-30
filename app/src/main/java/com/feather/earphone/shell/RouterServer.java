@@ -46,7 +46,7 @@ public final class RouterServer {
         final String token = args[0];
         final int port = Integer.parseInt(args[1]);
         testMode = args.length > 2 && args[2].equals("test");
-        escapeAdbdGroup();
+        say("main start uid=" + android.os.Process.myUid() + " sdk=" + android.os.Build.VERSION.SDK_INT);
         Looper.prepareMainLooper();
         main = new Handler(Looper.getMainLooper());
 
@@ -58,19 +58,9 @@ public final class RouterServer {
             System.exit(3);
             return;
         }
-        L.i("helper: started uid=" + android.os.Process.myUid() + " port=" + port
+        say("helper: started uid=" + android.os.Process.myUid() + " port=" + port
                 + " version=" + HelperProtocol.VERSION + (testMode ? " test" : ""));
-        // 대기 규칙은 되도록 일찍(오토보다 먼저) 등록해 둠
-        if (testMode) {
-            SLOTS.init(new int[]{AudioDeviceInfo.TYPE_BUILTIN_SPEAKER}, new HashSet<>());
-        } else {
-            Set<Integer> present = new HashSet<>();
-            for (AudioDeviceInfo d : PolicyRouter.outputDevicesStatic()) present.add(d.getType());
-            SLOTS.init(SlotRouter.earphoneTypes(), present);
-            for (int type : SlotRouter.earphoneTypes()) if (!present.contains(type)) TRIED.add(type);
-        }
-        L.i("helper: slots=" + SLOTS.capability());
-
+        // 앱이 바로 확인할 수 있게 접속 받기부터 시작함 (대기 규칙 등록이 늦어도 응답은 됨)
         Thread t = new Thread(() -> {
             while (true) {
                 try (Socket s = server.accept()) {
@@ -84,32 +74,32 @@ public final class RouterServer {
         t.setDaemon(true);
         t.start();
 
+        // 대기 규칙은 되도록 일찍(오토보다 먼저) 등록해 둠
+        try {
+            if (testMode) {
+                SLOTS.init(new int[]{AudioDeviceInfo.TYPE_BUILTIN_SPEAKER}, new HashSet<>());
+            } else {
+                Set<Integer> present = new HashSet<>();
+                for (AudioDeviceInfo d : PolicyRouter.outputDevicesStatic()) present.add(d.getType());
+                SLOTS.init(SlotRouter.earphoneTypes(), present);
+                for (int type : SlotRouter.earphoneTypes()) if (!present.contains(type)) TRIED.add(type);
+            }
+        } catch (Throwable e) {
+            L.w("helper: slot init failed", e);
+            e.printStackTrace();
+        }
+        say("helper: slots=" + SLOTS.capability());
+
         main.post(RouterServer::tick);
+        say("helper: ready");
         Looper.loop();
     }
 
-    /**
-     * 무선 디버깅을 끄면 시스템이 adbd를 멈추면서 adbd 묶음(cgroup)에 든 프로세스를 모두 정리함.
-     * 그 묶음에서 빠져나와야 무선 디버깅을 꺼도 계속 돌아감. (실행 명령에서도 한 번 하고, 여기서 한 번 더 함)
-     */
-    private static void escapeAdbdGroup() {
-        String pid = String.valueOf(android.os.Process.myPid());
-        StringBuilder done = new StringBuilder();
-        for (String f : new String[]{"/acct/cgroup.procs", "/sys/fs/cgroup/cgroup.procs", "/dev/cg2_bpf/cgroup.procs"}) {
-            try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
-                o.write((pid + "\n").getBytes(StandardCharsets.UTF_8));
-                done.append(f).append(' ');
-            } catch (Throwable ignored) {
-                // 기기마다 있는 곳이 다름
-            }
-        }
-        String now = "";
-        try {
-            now = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("/proc/self/cgroup")),
-                    StandardCharsets.UTF_8).trim().replace('\n', ';');
-        } catch (Throwable ignored) {
-        }
-        L.i("helper: cgroup moved=[" + done.toString().trim() + "] now=" + now);
+    /** 로그와 시작 기록 파일(표준 출력) 양쪽에 남김 */
+    private static void say(String m) {
+        L.i(m);
+        System.out.println(m);
+        System.out.flush();
     }
 
     private static void handle(Socket s, String token) throws Exception {

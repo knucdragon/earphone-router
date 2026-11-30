@@ -126,6 +126,13 @@ public final class Prefs {
     public String lateTest() { return sp.getString("lateTest", ""); }
     public void setLateTest(String v) { sp.edit().putString("lateTest", v).apply(); }
 
+    /** 권한 서버를 못 켰을 때 모은 원인 기록 */
+    public String lastDiag() { return sp.getString("lastDiag", ""); }
+    public void setLastDiag(String v) {
+        if (v != null && v.length() > 6000) v = v.substring(v.length() - 6000);
+        sp.edit().putString("lastDiag", v == null ? "" : v).apply();
+    }
+
     public String lastStatus() { return sp.getString("status", ""); }
     public void setLastStatus(String s) { sp.edit().putString("status", s).apply(); }
 

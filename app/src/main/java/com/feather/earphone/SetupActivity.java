@@ -241,7 +241,28 @@ public class SetupActivity extends Activity {
             return;
         }
         c.addView(body("페어링이 끝났어요. 아래 버튼을 누르면 권한 서버를 켜요."));
-        if (startError != null) c.addView(Ui.box(this, startError, Ui.WARN_SOFT, Ui.WARN));
+        if (startError != null) {
+            c.addView(Ui.box(this, startError, Ui.WARN_SOFT, Ui.WARN));
+            String diag = prefs.lastDiag();
+            if (!diag.isEmpty()) {
+                LinearLayout box = Ui.box(this, null, Ui.GRAY_SOFT, Ui.SUB);
+                box.addView(Ui.text(this, "원인 기록 (아래 '기록 복사'를 눌러 보내 주세요)", 13, Ui.SUB, true));
+                String tail = diag.length() > 1500 ? "…" + diag.substring(diag.length() - 1500) : diag;
+                TextView t = Ui.text(this, tail, 11, Ui.TEXT, false);
+                t.setTypeface(android.graphics.Typeface.MONOSPACE);
+                t.setTextIsSelectable(true);
+                t.setPadding(0, Ui.dp(this, 6), 0, 0);
+                box.addView(t);
+                c.addView(box);
+                Button copy = Ui.button(this, "기록 복사", false);
+                copy.setOnClickListener(v -> {
+                    android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("깃털 이어폰 기록", diag));
+                    Ui.toast(this, "복사했어요. 채팅에 붙여 넣어 주세요");
+                });
+                c.addView(copy);
+            }
+        }
         Button again = Ui.button(this, "권한 서버 켜기", true);
         again.setOnClickListener(v -> {
             starting = true;

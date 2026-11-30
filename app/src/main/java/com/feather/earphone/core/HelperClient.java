@@ -21,9 +21,13 @@ public final class HelperClient {
 
     /** 명령을 차례로 보내고 응답을 돌려줌. 서버가 없으면 null. */
     public List<String> send(String... commands) {
+        return sendWithTimeout(20000, commands);
+    }
+
+    private List<String> sendWithTimeout(int readTimeoutMs, String... commands) {
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 1500);
-            s.setSoTimeout(20000);
+            s.setSoTimeout(readTimeoutMs);
             BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
             OutputStream out = s.getOutputStream();
             out.write(("AUTH " + token + "\n").getBytes(StandardCharsets.UTF_8));
@@ -44,7 +48,12 @@ public final class HelperClient {
 
     /** 서버가 살아 있으면 버전, 없으면 -1 */
     public int ping() {
-        List<String> r = send("PING");
+        return ping(5000);
+    }
+
+    /** @param readTimeoutMs 응답을 기다릴 최대 시간 */
+    public int ping(int readTimeoutMs) {
+        List<String> r = sendWithTimeout(readTimeoutMs, "PING");
         if (r == null || r.isEmpty() || r.get(0) == null || !r.get(0).startsWith("PONG ")) return -1;
         try {
             return Integer.parseInt(r.get(0).split(" ")[1]);

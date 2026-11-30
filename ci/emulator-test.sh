@@ -36,6 +36,14 @@ fakeaa_start() {
   adb shell cat /data/local/tmp/fakeaa.log
   sleep 2
 }
+# 앱이 실제로 쓰는 실행 명령을 앱에서 받아 그대로 실행함 (앱과 CI가 같은 명령을 쓰도록)
+helper_launch() {
+  send --es cmd launchcmd --es token citoken123 --ei port 47231 --ez test "$1"
+  sleep 2
+  CMD=$(adb logcat -d -s EarphoneRouter:I | grep "LAUNCHCMD:" | tail -n1 | sed 's/.*LAUNCHCMD://' | tr -d '\r')
+  echo "helper launch: $CMD"
+  adb shell "$CMD"
+}
 fakeaa_stop() { adb shell "pkill -f fakeaa" || adb shell "killall fakeaa" || true; sleep 2; }
 send() { adb shell am broadcast -n $APP/.TestReceiver "$@"; }
 
@@ -87,7 +95,7 @@ send --es cmd stop
 sleep 4
 
 phase P6_helper_after_aa
-adb shell "CLASSPATH=$APK_APP nohup app_process /system/bin --nice-name=feather_earphone com.feather.earphone.shell.RouterServer citoken123 47231 > /data/local/tmp/helper.log 2>&1 &"
+helper_launch false
 sleep 3
 send --es cmd helper --es targets $A --ei mode 9 --es token citoken123 --ei port 47231
 sleep 14
@@ -102,6 +110,8 @@ fakeaa_stop
 fakeaa_start
 sleep 14
 snap P7
+
+adb shell cat /data/local/tmp/feather_earphone.log > "$OUT/helper.log" 2>&1 || true
 
 phase P7b_helper_down_fallback
 # 권한 서버가 꺼진 상황(재부팅 직후 와이파이 없음 등): 앱 권한 방식으로 대신 동작해야 함
@@ -123,7 +133,7 @@ send --es cmd stop
 sleep 3
 adb shell "pkill -f feather_earphone" || true
 fakeaa_stop
-adb shell "CLASSPATH=$APK_APP nohup app_process /system/bin --nice-name=feather_earphone com.feather.earphone.shell.RouterServer citoken123 47231 test > /data/local/tmp/helper2.log 2>&1 &"
+helper_launch true
 sleep 3
 send --es cmd helper --es targets $A --ei mode 9 --es token citoken123 --ei port 47231
 sleep 6
@@ -179,7 +189,7 @@ phase T5_end
 # 화면을 닫으면 오토 흉내도 꺼짐 (단계 기록이 섞이지 않게 단계를 나눈 뒤 닫음)
 adb shell input keyevent 4
 sleep 4
-adb shell cat /data/local/tmp/helper2.log > "$OUT/helper2.log" 2>&1 || true
+adb shell cat /data/local/tmp/feather_earphone.log > "$OUT/helper2.log" 2>&1 || true
 
 phase P9_screens
 SIZE=$(adb shell wm size | tail -n1 | awk '{print $NF}' | tr -d '\r')
@@ -225,7 +235,6 @@ cap screen_5_setup
 
 phase P9_end
 adb shell cat /data/local/tmp/fakeaa.log > "$OUT/fakeaa.log" 2>&1 || true
-adb shell cat /data/local/tmp/helper.log > "$OUT/helper.log" 2>&1 || true
 adb logcat -d -v time > "$OUT/logcat_full.txt"
 adb logcat -d -v brief -s ERPHASE:I ERTEST:I EarphoneRouter:* FAKEAA:* AudioPolicy:* AudioService:* > "$OUT/logcat.txt"
 python3 ci/summarize.py "$OUT" "$API" > "$OUT/report.md" || true

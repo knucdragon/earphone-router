@@ -122,36 +122,56 @@ public final class AdbActions {
         }
     }
 
+    /** 권한 서버가 시작하며 남기는 기록 (셸만 쓸 수 있는 곳이라 실패 원인을 볼 때 셸로 읽음) */
+    public static final String HELPER_LOG = "/data/local/tmp/feather_earphone.log";
+
+    /**
+     * 권한 서버 실행 명령. 자동 테스트(CI)도 이 명령을 그대로 받아 실행해서 확인함.
+     * 출력은 기록 파일로 보내고, 셸이 끝나도 계속 돌도록 nohup + 백그라운드로 띄움.
+     */
+    public static String launchCommand(String apk, String token, int port, boolean test) {
+        return "CLASSPATH='" + apk + "' nohup app_process /system/bin --nice-name=feather_earphone "
+                + "com.feather.earphone.shell.RouterServer " + token + " " + port + (test ? " test" : "")
+                + " > " + HELPER_LOG + " 2>&1 & echo started";
+    }
+
     /**
      * 셸 권한으로 권한 서버를 띄움. 같은 포트에 옛 서버가 있으면 먼저 끔.
      * WRITE_SECURE_SETTINGS도 이때 앱에 부여해 둠(다음 재부팅 때 무선 디버깅을 스스로 켜려고).
-     * 무선 디버깅을 끄면 adbd가 멈추면서 자식 프로세스를 함께 정리하므로, 서버는 adbd 묶음(cgroup)에서 빠져나와 실행함.
+     * 응답이 없으면 원인 기록(프로세스·시작 기록·로그)을 모아 저장해 둠(설정 화면에서 보고 복사할 수 있음).
      */
     public static String launchHelper(Context c) throws Exception {
         Prefs p = new Prefs(c);
         HelperClient client = new HelperClient(p.helperToken(), p.helperPort());
-        if (client.ping() >= 0) {
+        if (client.ping(2000) >= 0) {
             client.stop();
             Thread.sleep(500);
         }
         String pkg = c.getPackageName();
         StringBuilder out = new StringBuilder();
-        out.append(exec(c, "pm grant " + pkg + " android.permission.WRITE_SECURE_SETTINGS 2>&1")).append('\n');
+        String grant = exec(c, "pm grant " + pkg + " android.permission.WRITE_SECURE_SETTINGS 2>&1");
+        if (!grant.isEmpty()) out.append("grant: ").append(grant).append('\n');
         String apk = c.getApplicationInfo().sourceDir;
-        String inner = "for f in /acct/cgroup.procs /sys/fs/cgroup/cgroup.procs /dev/cg2_bpf/cgroup.procs; do "
-                + "[ -w $f ] && echo $$ > $f; done 2>/dev/null; "
-                + "exec app_process /system/bin --nice-name=feather_earphone com.feather.earphone.shell.RouterServer "
-                + p.helperToken() + " " + p.helperPort();
-        String cmd = "S=''; command -v setsid >/dev/null 2>&1 && S=setsid; "
-                + "CLASSPATH='" + apk + "' $S nohup sh -c '" + inner + "' </dev/null >/dev/null 2>&1 & echo started";
-        out.append(exec(c, cmd));
-        for (int i = 0; i < 25; i++) {
-            if (client.ping() == HelperProtocol.VERSION) {
+        out.append(exec(c, launchCommand(apk, p.helperToken(), p.helperPort(), false)));
+        long until = System.currentTimeMillis() + 20_000;
+        while (System.currentTimeMillis() < until) {
+            if (client.ping(2000) == HelperProtocol.VERSION) {
                 L.i("adb: helper up");
+                p.setLastDiag("");
                 return "OK " + out.toString().replace('\n', ' ');
             }
-            Thread.sleep(300);
+            Thread.sleep(400);
         }
+        String diag;
+        try {
+            diag = exec(c, "echo \"[pid] $(pidof feather_earphone)\"; echo '[start log]'; tail -n 40 " + HELPER_LOG
+                    + "; echo '[logcat]'; logcat -d -t 600 2>/dev/null | grep -E "
+                    + "'EarphoneRouter|AndroidRuntime|feather_earphone|app_process' | tail -n 40");
+        } catch (Exception e) {
+            diag = "기록을 못 읽음: " + e;
+        }
+        p.setLastDiag("[명령 결과] " + out.toString().trim() + "\n" + diag);
+        L.i("adb: helper not responding\n" + diag);
         return "FAIL helper not responding " + out.toString().replace('\n', ' ');
     }
 

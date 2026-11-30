@@ -77,6 +77,14 @@ public class TestReceiver extends BroadcastReceiver {
                 context.startActivity(new Intent(context, EarphoneTestActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 break;
             }
+            case "launchcmd": {
+                // CI가 앱과 똑같은 명령으로 권한 서버를 띄우도록 명령을 알려 줌
+                String launch = com.feather.earphone.adb.AdbActions.launchCommand(context.getApplicationInfo().sourceDir,
+                        intent.getStringExtra("token"), intent.getIntExtra("port", 47231),
+                        intent.getBooleanExtra("test", false));
+                com.feather.earphone.core.L.i("LAUNCHCMD:" + launch);
+                break;
+            }
             case "setup": {
                 context.startActivity(new Intent(context, SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 break;
