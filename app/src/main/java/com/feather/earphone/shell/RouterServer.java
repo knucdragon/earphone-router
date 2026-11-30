@@ -47,6 +47,13 @@ public final class RouterServer {
         final int port = Integer.parseInt(args[1]);
         testMode = args.length > 2 && args[2].equals("test");
         say("main start uid=" + android.os.Process.myUid() + " sdk=" + android.os.Build.VERSION.SDK_INT);
+        // 실행한 셸·adbd와 묶이지 않게 새 세션으로 (setsid 명령이 없던 폰 대비. 이미 됐으면 오류는 무시)
+        try {
+            android.system.Os.setsid();
+            say("helper: setsid ok");
+        } catch (Throwable e) {
+            say("helper: setsid skipped (" + e.getMessage() + ")");
+        }
         Looper.prepareMainLooper();
         main = new Handler(Looper.getMainLooper());
 

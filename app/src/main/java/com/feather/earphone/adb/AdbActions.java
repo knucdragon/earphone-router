@@ -127,12 +127,20 @@ public final class AdbActions {
 
     /**
      * 권한 서버 실행 명령. 자동 테스트(CI)도 이 명령을 그대로 받아 실행해서 확인함.
-     * 출력은 기록 파일로 보내고, 셸이 끝나도 계속 돌도록 nohup + 백그라운드로 띄움.
+     * 일부 폰의 adbd는 명령을 실행한 셸이 끝나는 순간 그 셸이 띄운 프로세스까지 정리함.
+     * 그래서 서버를 새 세션(setsid)으로 띄우고, 서버가 '준비됨'을 남길 때까지 셸이 기다렸다가 끝남.
+     * 기록 파일 맨 앞에 실행 표시를 남겨, 서버가 한 줄도 못 남기고 꺼졌는지 구분할 수 있게 함.
      */
     public static String launchCommand(String apk, String token, int port, boolean test) {
-        return "CLASSPATH='" + apk + "' nohup app_process /system/bin --nice-name=feather_earphone "
+        String L = HELPER_LOG;
+        return "S=$(command -v setsid); "
+                + "echo \"launch $(date +%T) sdk=$(getprop ro.build.version.sdk) setsid=$S\" > " + L + "; "
+                + "CLASSPATH='" + apk + "' $S nohup app_process /system/bin --nice-name=feather_earphone "
                 + "com.feather.earphone.shell.RouterServer " + token + " " + port + (test ? " test" : "")
-                + " > " + HELPER_LOG + " 2>&1 & echo started";
+                + " >> " + L + " 2>&1 < /dev/null & "
+                + "i=0; while [ $i -lt 60 ]; do grep -qE 'helper: ready|port busy' " + L
+                + " 2>/dev/null && break; sleep 0.25; i=$((i+1)); done; "
+                + "echo \"launcher waited $i\" >> " + L + "; echo started";
     }
 
     /**
@@ -164,9 +172,11 @@ public final class AdbActions {
         }
         String diag;
         try {
-            diag = exec(c, "echo \"[pid] $(pidof feather_earphone)\"; echo '[start log]'; tail -n 40 " + HELPER_LOG
-                    + "; echo '[logcat]'; logcat -d -t 600 2>/dev/null | grep -E "
-                    + "'EarphoneRouter|AndroidRuntime|feather_earphone|app_process' | tail -n 40");
+            diag = exec(c, "echo \"[pid] $(pidof feather_earphone)\"; echo '[start log]'; ls -l " + HELPER_LOG
+                    + " 2>&1; tail -n 40 " + HELPER_LOG + " 2>&1; echo '[logcat]'; "
+                    + "logcat -d -b main,system,crash -t 4000 2>/dev/null | grep -E "
+                    + "'EarphoneRouter|AndroidRuntime|feather_earphone|app_process|F DEBUG|lowmemorykiller' "
+                    + "| grep -v 'adbd service requested .shell:echo' | tail -n 40");
         } catch (Exception e) {
             diag = "기록을 못 읽음: " + e;
         }
