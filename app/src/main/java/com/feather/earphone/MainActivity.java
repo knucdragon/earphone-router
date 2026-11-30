@@ -80,6 +80,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (root == null) return;
         registerReceiver(statusReceiver, new IntentFilter(RouterService.STATUS_CHANGED), RECEIVER_NOT_EXPORTED);
+        getSystemService(AudioManager.class).registerAudioDeviceCallback(plugCallback, null);
         // 켜져 있으면 서비스가 살아 있는지 확인 (강제 종료된 뒤 다시 연 경우 등)
         if (prefs.enabled()) RouterService.refresh(this);
         render();
@@ -87,7 +88,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (root != null) unregisterReceiver(statusReceiver);
+        if (root != null) {
+            unregisterReceiver(statusReceiver);
+            getSystemService(AudioManager.class).unregisterAudioDeviceCallback(plugCallback);
+        }
         super.onPause();
     }
 
@@ -185,9 +189,9 @@ public class MainActivity extends Activity {
         }
 
         if (helperReady() && !prefs.lateTest().startsWith("ok")) {
-            LinearLayout w = Ui.box(this, "오토 연결 뒤에 C타입 이어폰을 꽂아도 바뀌는지, 차 없이 폰에서 1분 만에 "
-                    + "확인할 수 있어요.", Ui.ACCENT_SOFT, Ui.ACCENT);
-            Button b = Ui.button(this, "C타입 이어폰 점검하기", true);
+            LinearLayout w = Ui.box(this, "오토가 연결된 상태에서 C타입 이어폰을 뺐다 꽂아도 자동으로 바뀌게, "
+                    + "차 없이 폰에서 1분 만에 설정하고 확인해요.", Ui.ACCENT_SOFT, Ui.ACCENT);
+            Button b = Ui.button(this, "이어폰 연결 설정", true);
             b.setOnClickListener(v -> startActivity(new Intent(this, EarphoneTestActivity.class)));
             w.addView(b);
             c.addView(w);
@@ -229,16 +233,38 @@ public class MainActivity extends Activity {
         return parts.isEmpty() ? null : String.join("·", parts);
     }
 
+    /** 이번 실행에서 연결 설정을 이미 자동으로 띄웠는지 (닫으면 다시 안 띄움) */
+    private static boolean autoGuideShown;
+    private final android.media.AudioDeviceCallback plugCallback = new android.media.AudioDeviceCallback() {
+        @Override
+        public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
+            maybeAutoGuide();
+        }
+    };
+
+    /**
+     * C타입 이어폰이 꽂혀 있는데 아직 연결 설정을 안 했으면 바로 시작함
+     * ("지금 C타입 이어폰이 연결돼 있어요. 연결 설정을 시작할게요").
+     */
+    private void maybeAutoGuide() {
+        if (autoGuideShown || android.os.Build.VERSION.SDK_INT < 35 || !prefs.lateTest().isEmpty()) return;
+        AudioDeviceInfo d = DevicePicker.pick(getSystemService(AudioManager.class)
+                .getDevices(AudioManager.GET_DEVICES_OUTPUTS), DevicePicker.MODE_AUTO, prefs.excludedBt());
+        if (d == null || !DevicePicker.isUsb(d.getType())) return;
+        autoGuideShown = true;
+        startActivity(new Intent(this, EarphoneTestActivity.class));
+    }
+
     private boolean helperReady() {
         return prefs.way() == Prefs.WAY_HELPER && prefs.paired() && android.os.Build.VERSION.SDK_INT >= 35;
     }
 
     private String lateConnectText() {
         String lt = prefs.lateTest();
-        if (lt.startsWith("ok")) return "점검 완료: 오토가 먼저 연결돼 있어도 C타입 이어폰을 꽂으면 바로 바뀌어요.";
-        if (lt.startsWith("fail")) return "점검 결과: 이 폰은 오토 연결 뒤에 꽂으면 안 바뀌어요. 이어폰을 오토보다 먼저 꽂아 주세요.";
+        if (lt.startsWith("ok")) return "연결 설정 완료: 오토가 연결돼 있어도 C타입 이어폰을 뺐다 꽂으면 자동으로 바뀌어요.";
+        if (lt.startsWith("fail")) return "연결 설정 결과: 이 폰은 오토 연결 뒤에 꽂으면 안 바뀌어요. 이어폰을 오토보다 먼저 꽂아 주세요.";
         String kinds = prefs.way() == Prefs.WAY_HELPER ? slotKinds(prefs.helperSlots()) : null;
-        if (kinds != null) return "오토가 먼저 연결돼 있어도 " + kinds + "을 연결하면 바로 바뀌어요. (점검 전)";
+        if (kinds != null) return "오토가 먼저 연결돼 있어도 " + kinds + "을 연결하면 바로 바뀌어요. (연결 설정 전)";
         return "이어폰을 먼저 연결하고 오토를 연결하는 순서가 가장 확실해요.";
     }
 
@@ -407,7 +433,7 @@ public class MainActivity extends Activity {
         Button setup = Ui.button(this, "무선 디버깅 설정", false);
         setup.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
         c.addView(setup);
-        Button check = Ui.button(this, "C타입 이어폰 점검", false);
+        Button check = Ui.button(this, "이어폰 연결 설정", false);
         check.setOnClickListener(v -> startActivity(new Intent(this, EarphoneTestActivity.class)));
         c.addView(check);
         Button guide = Ui.button(this, "처음 설정 다시 보기", false);

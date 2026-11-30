@@ -30,6 +30,9 @@ import com.feather.earphone.core.Prefs;
  * 개발자 옵션 → 와이파이 → 페어링 → 권한 서버
  */
 public class SetupActivity extends Activity {
+    /** 이어폰 연결 설정 화면에서 왔으면 끝난 뒤 그리로 돌아감 */
+    static final String EXTRA_RETURN = "return";
+
     private LinearLayout root;
     private Prefs prefs;
     private volatile Boolean helperUp;
@@ -134,15 +137,18 @@ public class SetupActivity extends Activity {
                     "재부팅해도 와이파이에 연결되면 알아서 켜져요."));
             c.addView(Ui.box(this, "개발자 옵션과 USB 디버깅은 켜 둔 채로 두세요. 끄면 권한 서버가 꺼지고, "
                     + "그동안은 기본 방식으로 동작해요.", Ui.GRAY_SOFT, Ui.SUB));
-            if (Build.VERSION.SDK_INT >= 35) {
-                Button test = Ui.button(this, "C타입 이어폰 점검하기 (1분)", true);
+            boolean back = getIntent().getBooleanExtra(EXTRA_RETURN, false);
+            if (Build.VERSION.SDK_INT >= 35 && !back) {
+                Button test = Ui.button(this, "이어폰 연결 설정 이어서 하기 (1분)", true);
                 test.setOnClickListener(v -> {
                     prefs.setWay(Prefs.WAY_HELPER);
                     startActivity(new Intent(this, EarphoneTestActivity.class));
+                    finish();
                 });
                 c.addView(test);
             }
-            Button fin = Ui.button(this, "다 됐어요", Build.VERSION.SDK_INT < 35);
+            Button fin = Ui.button(this, back ? "이어폰 연결 설정으로 돌아가기" : "다 됐어요",
+                    back || Build.VERSION.SDK_INT < 35);
             fin.setOnClickListener(v -> {
                 prefs.setWay(Prefs.WAY_HELPER);
                 if (prefs.enabled()) RouterService.refresh(this);
