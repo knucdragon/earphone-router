@@ -136,7 +136,7 @@ public class EarphoneTestActivity extends Activity {
         int r = -1;
         while (!cancelled && System.currentTimeMillis() < end && still.ok()) {
             r = RouteProbe.probe();
-            if (r == want) return r;
+            if (want == SUBMIX ? r == SUBMIX : DevicePicker.sameKind(r, want)) return r;
             if (fakeOn && System.currentTimeMillis() > nextKeep) {
                 hc.fakeAa(true);
                 nextKeep = System.currentTimeMillis() + 20_000;
@@ -247,7 +247,7 @@ public class EarphoneTestActivity extends Activity {
                     set(S.VERIFY);
                     int routed = waitRoute(want, 12_000, () -> earphone() != null);
                     if (cancelled) return;
-                    if (routed == want) break;
+                    if (DevicePicker.sameKind(routed, want)) break;
                     if (earphone() == null) continue; // 재는 중에 뺌 → 실패 아님, 다시 꽂으면 이어서 잼
                     boolean slot = hasSlot(slotInfo, want);
                     detail = slot

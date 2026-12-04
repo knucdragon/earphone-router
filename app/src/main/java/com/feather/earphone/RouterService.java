@@ -473,7 +473,7 @@ public class RouterService extends Service {
         if (r.detail.startsWith("registered")) reRegistered = true; // 방금 새로 등록했으면 또 할 필요 없음
         int routed = com.feather.earphone.core.RouteProbe.probe();
         L.i("TESTRESULT verify routed=" + routed + " want=" + dev.getType());
-        if (routed == dev.getType()) {
+        if (DevicePicker.sameKind(routed, dev.getType())) {
             reRegistered = false;
             updateNotification(Prefs.STATUS_OK, appNames + " → " + DevicePicker.label(dev) + suffix);
             return;
@@ -483,7 +483,7 @@ public class RouterService extends Service {
             reRegister.run();
             routed = com.feather.earphone.core.RouteProbe.probe();
             L.i("TESTRESULT verify-after-reregister routed=" + routed);
-            if (routed == dev.getType()) {
+            if (DevicePicker.sameKind(routed, dev.getType())) {
                 updateNotification(Prefs.STATUS_OK, appNames + " → " + DevicePicker.label(dev) + suffix);
                 return;
             }

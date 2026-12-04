@@ -274,7 +274,8 @@ public final class RouterServer {
                 b.append("[helper] v").append(HelperProtocol.VERSION).append(" last=").append(lastResult)
                         .append(" slots=").append(SLOTS.capability()).append(" fakeaa=").append(FakeAuto.state())
                         .append(" mode=").append(mode).append(" uids=").append(java.util.Arrays.toString(uids))
-                        .append(" excluded=").append(excluded).append('\n');
+                        .append(" excluded=").append(excluded).append(" activeMedia=").append(activeMediaType())
+                        .append('\n');
                 b.append("[outputs]");
                 for (AudioDeviceInfo d : PolicyRouter.outputDevicesStatic()) {
                     b.append(' ').append(d.getType()).append(':').append(d.getProductName());
@@ -309,6 +310,7 @@ public final class RouterServer {
             dev = simConnected ? DevicePicker.pick(outs, mode, excluded) : null;
         } else {
             dev = DevicePicker.pick(outs, mode, excluded);
+            if (dev != null && DevicePicker.isBluetooth(dev.getType())) dev = preferActiveBt(outs, dev);
         }
         // 대기 규칙은 '기기 종류' 단위라서, 같은 종류 블루투스 기기가 둘 이상 연결돼 있을 때만
         // 어느 기기인지 못 가림 → 그때만 그 기기를 콕 집어 등록함.
@@ -332,6 +334,52 @@ public final class RouterServer {
     }
 
     private static String lastHow = "";
+    private static int lastActiveBt = -2;
+
+    /**
+     * 같은 이어폰이 블루투스 일반(A2DP)·LE 오디오 둘 다로 잡히면, 폰이 지금 실제로 미디어에 쓰는 쪽을 고름.
+     * 오토가 가로채지 않는 미디어 용도(USAGE_UNKNOWN)를 시스템이 어디로 보내는지 물어봄.
+     */
+    private static AudioDeviceInfo preferActiveBt(AudioDeviceInfo[] outs, AudioDeviceInfo dev) {
+        java.util.List<AudioDeviceInfo> same = new java.util.ArrayList<>();
+        for (AudioDeviceInfo d : outs) {
+            if (DevicePicker.isBluetooth(d.getType())
+                    && String.valueOf(d.getProductName()).equals(String.valueOf(dev.getProductName()))) same.add(d);
+        }
+        if (same.size() < 2) return dev;
+        int active = activeMediaType();
+        if (active != lastActiveBt) {
+            L.i("helper: bluetooth types=" + same.size() + " active media type=" + active);
+            lastActiveBt = active;
+        }
+        for (AudioDeviceInfo d : same) if (d.getType() == active) return d;
+        return dev;
+    }
+
+    /** 시스템이 일반 미디어 소리를 보낼 기기 종류 (모르면 -1) */
+    static int activeMediaType() {
+        try {
+            android.media.AudioAttributes attr = new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_UNKNOWN).build();
+            Class<?> as = Class.forName("android.media.AudioSystem");
+            Object list;
+            try {
+                list = as.getMethod("getDevicesForAttributes", android.media.AudioAttributes.class, boolean.class)
+                        .invoke(null, attr, false);
+            } catch (NoSuchMethodException e) {
+                list = as.getMethod("getDevicesForAttributes", android.media.AudioAttributes.class).invoke(null, attr);
+            }
+            if (list instanceof java.util.List) {
+                for (Object a : (java.util.List<?>) list) {
+                    int t = (Integer) a.getClass().getMethod("getType").invoke(a);
+                    if (DevicePicker.isBluetooth(t)) return t;
+                }
+            }
+        } catch (Throwable e) {
+            L.w("helper: active media type failed", e);
+        }
+        return -1;
+    }
 
     /** 대기 규칙을 아직 시도하지 않은(또는 다시 빠진) 이어폰 종류 */
     private static final Set<Integer> TRIED = new HashSet<>();

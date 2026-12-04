@@ -24,6 +24,19 @@ public final class DevicePicker {
                 || type == AudioDeviceInfo.TYPE_USB_DEVICE;
     }
 
+    /** 기기 갈래: 같은 이어폰이 블루투스 일반(8)·LE 오디오(26)로 둘 다 잡히는 경우가 있어서 종류 대신 갈래로 비교함 */
+    public static int kind(int type) {
+        if (isUsb(type)) return 1;
+        if (isWired(type)) return 2;
+        if (isBluetooth(type)) return 3;
+        return 100 + type;
+    }
+
+    /** 측정된 출력이 원하는 이어폰과 같은 갈래인지 (블루투스 8 ↔ 26 은 같은 것으로 봄) */
+    public static boolean sameKind(int routed, int want) {
+        return routed == want || (routed >= 0 && kind(routed) == kind(want));
+    }
+
     /** C타입(USB) 이어폰 */
     public static boolean isUsb(int type) {
         return type == AudioDeviceInfo.TYPE_USB_HEADSET || type == AudioDeviceInfo.TYPE_USB_DEVICE;

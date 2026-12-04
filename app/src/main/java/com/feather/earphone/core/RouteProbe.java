@@ -13,7 +13,8 @@ public final class RouteProbe {
     /** @return 나간 기기 종류(AudioDeviceInfo.TYPE_*), 모르면 -1 */
     public static int probe() {
         int rate = 48000;
-        short[] silence = new short[rate / 4];
+        // 막 연결된 블루투스는 출력이 깨어나는 데 시간이 걸려서 넉넉히 2초짜리 무음으로 재고, 최대 1.6초 기다림
+        short[] silence = new short[rate * 2];
         AudioTrack t = new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -28,8 +29,8 @@ public final class RouteProbe {
         try {
             t.write(silence, 0, silence.length);
             t.play();
-            for (int i = 0; i < 5 && type == -1; i++) {
-                Thread.sleep(80);
+            for (int i = 0; i < 16 && type == -1; i++) {
+                Thread.sleep(100);
                 AudioDeviceInfo d = t.getRoutedDevice();
                 if (d != null) type = d.getType();
             }
