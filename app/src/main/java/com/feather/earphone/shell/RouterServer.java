@@ -112,49 +112,57 @@ public final class RouterServer {
             Process p = Runtime.getRuntime().exec(new String[]{"dumpsys", "media.audio_policy"});
             java.io.BufferedReader r = new java.io.BufferedReader(
                     new java.io.InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8));
-            String line;
-            boolean in = false;
-            int lines = 0;
-            String cur = null;
-            StringBuilder raw = new StringBuilder();
-            while ((line = r.readLine()) != null) {
-                String t = line.trim();
-                if (!in) {
-                    if (t.toLowerCase(java.util.Locale.ROOT).contains("policy mix")) in = true;
-                    continue;
-                }
-                if (raw.length() < 3000) raw.append(t).append('\n');
-                if (t.startsWith("- Mix ") || t.matches("^Mix \\d+.*")) {
-                    if (cur != null) b.append(cur).append('\n');
-                    cur = t.replace("- ", "").replace(":", "");
-                    continue;
-                }
-                if (cur == null) {
-                    if (++lines > 40) break;
-                    continue;
-                }
-                if (t.isEmpty() || (!t.startsWith("-") && !t.startsWith("Criterion"))) {
-                    // 다음 구역 시작
-                    if (!t.isEmpty()) break;
-                    continue;
-                }
-                String v = t.replaceFirst("^-\\s*", "");
-                if (v.startsWith("Route Flags")) cur += " | " + v.replace("Route Flags: ", "flags=");
-                else if (v.startsWith("device type")) cur += " | " + v.replace("device type: ", "dev=")
-                        .replace("AUDIO_DEVICE_OUT_", "");
-                else if (v.startsWith("device address")) cur += " | " + v.replace("device address: ", "addr=");
-                else if (v.startsWith("Criterion")) cur += " | " + v;
-                if (cur.length() > 600) cur = cur.substring(0, 600);
-                if (b.length() > 6000) break;
-            }
-            if (cur != null) b.append(cur).append('\n');
-            if (b.length() == 0 && raw.length() > 0) b.append("(raw)\n").append(raw);
+            parseMixes(r, b);
             p.destroy();
         } catch (Throwable e) {
             b.append("dumpsys failed: ").append(e).append('\n');
         }
         if (b.length() == 0) b.append("(no mixes found)\n");
         return b.toString();
+    }
+
+    /** dumpsys media.audio_policy 출력에서 소리 규칙 구역만 요약 (시험하기 쉽게 따로 뺌) */
+    static void parseMixes(java.io.BufferedReader r, StringBuilder b) throws java.io.IOException {
+        {
+            String line;
+            String cur = null;
+            boolean done = false;
+            StringBuilder raw = new StringBuilder();
+            // 예) "Audio Policy Mix 1 (0x7b…):" 또는 "- Mix 1:" 로 규칙 하나가 시작함
+            java.util.regex.Pattern start = java.util.regex.Pattern.compile(
+                    "(?i)^(-\\s*)?(audio policy )?mix (\\d+)\\b.*");
+            while (!done && (line = r.readLine()) != null) {
+                String t = line.trim();
+                java.util.regex.Matcher m = start.matcher(t);
+                if (m.matches() && !t.toLowerCase(java.util.Locale.ROOT).startsWith("- mix type")) {
+                    if (cur != null) b.append(cur).append('\n');
+                    cur = "Mix " + m.group(3);
+                    if (raw.length() < 3000) raw.append(t).append('\n');
+                    continue;
+                }
+                if (cur == null) continue;
+                if (raw.length() < 3000) raw.append(t).append('\n');
+                if (t.isEmpty()) continue;
+                if (!t.startsWith("-")) {
+                    // 소리 규칙 구역이 끝남
+                    b.append(cur).append('\n');
+                    cur = null;
+                    done = true;
+                    break;
+                }
+                String v = t.replaceFirst("^-\\s*", "");
+                if (v.startsWith("Route Flags")) cur += " | " + v.replace("Route Flags:", "flags=").replace("= ", "=");
+                else if (v.startsWith("device type")) cur += " | " + v.replace("device type:", "dev=").replace("= ", "=")
+                        .replace("AUDIO_DEVICE_OUT_", "");
+                else if (v.startsWith("device address")) cur += " | " + v.replace("device address:", "addr=")
+                        .replace("= ", "=");
+                else if (v.startsWith("Criterion")) cur += " | " + v;
+                if (cur.length() > 600) cur = cur.substring(0, 600);
+                if (b.length() > 6000) break;
+            }
+            if (cur != null) b.append(cur).append('\n');
+            if (b.length() == 0 && raw.length() > 0) b.append("(raw)\n").append(raw);
+        }
     }
 
     /** 로그와 시작 기록 파일(표준 출력) 양쪽에 남김 */
