@@ -133,6 +133,10 @@ public final class Prefs {
         sp.edit().putString("lastDiag", v == null ? "" : v).apply();
     }
 
+    /** 이어폰을 빼서 음악이 멈추면 차에서 이어서 재생 */
+    public boolean resumeOnUnplug() { return sp.getBoolean("resumeOnUnplug", true); }
+    public void setResumeOnUnplug(boolean v) { sp.edit().putBoolean("resumeOnUnplug", v).apply(); }
+
     public String lastStatus() { return sp.getString("status", ""); }
     public void setLastStatus(String s) { sp.edit().putString("status", s).apply(); }
 

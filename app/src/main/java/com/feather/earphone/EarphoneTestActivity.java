@@ -134,9 +134,12 @@ public class EarphoneTestActivity extends Activity {
         long end = System.currentTimeMillis() + timeoutMs;
         long nextKeep = System.currentTimeMillis() + 20_000;
         int r = -1;
+        int[] targets = targetUids();
         while (!cancelled && System.currentTimeMillis() < end && still.ok()) {
             r = RouteProbe.probe();
             if (want == SUBMIX ? r == SUBMIX : DevicePicker.sameKind(r, want)) return r;
+            // 측정용 소리가 안 잡혀도, 고른 앱(스포티파이 등)의 실제 소리가 이어폰으로 나가고 있으면 성공
+            if (want != SUBMIX && HelperClient.targetPlayingOn(hc.players(), targets, want)) return want;
             if (fakeOn && System.currentTimeMillis() > nextKeep) {
                 hc.fakeAa(true);
                 nextKeep = System.currentTimeMillis() + 20_000;
@@ -144,6 +147,20 @@ public class EarphoneTestActivity extends Activity {
             Thread.sleep(600);
         }
         return r;
+    }
+
+    /** 고른 앱들의 uid */
+    private int[] targetUids() {
+        java.util.List<Integer> list = new java.util.ArrayList<>();
+        for (String pkg : prefs.targets()) {
+            try {
+                list.add(getPackageManager().getApplicationInfo(pkg, 0).uid);
+            } catch (Exception ignored) {
+            }
+        }
+        int[] out = new int[list.size()];
+        for (int i = 0; i < out.length; i++) out[i] = list.get(i);
+        return out;
     }
 
     static String earName(AudioDeviceInfo d) {

@@ -173,6 +173,11 @@ phase T1b_diag_order
 send --es cmd diag
 sleep 8
 
+phase T1c_players
+# 실제 재생 중인 앱 소리가 어디로 나가는지 읽는지 (테스트 플레이어들이 재생 중)
+send --es cmd players
+sleep 6
+
 phase T2_earphone_after_inhelper_aa
 send --es cmd sim --ez on true
 sleep 14

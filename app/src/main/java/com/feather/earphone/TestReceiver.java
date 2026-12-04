@@ -86,6 +86,17 @@ public class TestReceiver extends BroadcastReceiver {
                 }).start();
                 break;
             }
+            case "players": {
+                // 실제 재생 중인 소리와 나가는 기기 읽기 확인용
+                final PendingResult pr3 = goAsync();
+                new Thread(() -> {
+                    String pl = new com.feather.earphone.core.HelperClient(p.helperToken(), p.helperPort()).players();
+                    boolean ok = pl != null && !pl.startsWith("err") && pl.contains(":2:");
+                    com.feather.earphone.core.L.i("TESTRESULT players ok=" + ok + " " + pl);
+                    pr3.finish();
+                }).start();
+                break;
+            }
             case "earphonetest": {
                 context.startActivity(new Intent(context, EarphoneTestActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 break;

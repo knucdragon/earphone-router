@@ -79,6 +79,11 @@ public class RouterService extends Service {
     /** 알림에 '무선 디버깅 켜기' 버튼을 보일지 */
     private volatile boolean devAction;
     private int lastWay = -1;
+    private int verifyUnknown;
+    /** 이어폰을 뺐을 때 이어서 재생할지 판단용: 음악이 마지막으로 멈춘 시각 */
+    private volatile long musicStoppedAt;
+    private volatile boolean musicWasActive;
+    private AudioManager.AudioPlaybackCallback playbackCallback;
 
     public static void refresh(Context c) {
         start(c, ACTION_REFRESH);
@@ -118,9 +123,24 @@ public class RouterService extends Service {
             @Override
             public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
                 deviceRetry = 0;
+                boolean earphone = false;
+                for (AudioDeviceInfo d : removed) {
+                    int k = DevicePicker.kind(d.getType());
+                    if (k <= 3 && !DevicePicker.isExcluded(d, prefs.excludedBt())) earphone = true;
+                }
                 schedule(300);
+                if (earphone) maybeResumeInCar();
             }
         };
+        playbackCallback = new AudioManager.AudioPlaybackCallback() {
+            @Override
+            public void onPlaybackConfigChanged(List<android.media.AudioPlaybackConfiguration> configs) {
+                boolean active = am.isMusicActive();
+                if (musicWasActive && !active) musicStoppedAt = System.currentTimeMillis();
+                musicWasActive = active;
+            }
+        };
+        am.registerAudioPlaybackCallback(playbackCallback, new Handler(Looper.getMainLooper()));
         am.registerAudioDeviceCallback(deviceCallback, new Handler(Looper.getMainLooper()));
         // 인터넷 되는 와이파이에 새로 연결되면 권한 서버를 다시 켜 봄 (재부팅 직후 대비)
         wifiCallback = new ConnectivityManager.NetworkCallback() {
@@ -452,6 +472,35 @@ public class RouterService extends Service {
         }, note);
     }
 
+    /** 고른 앱의 실제 소리가 지금 이어폰 쪽으로 나가고 있는지 (권한 서버가 있을 때만 알 수 있음) */
+    private boolean targetPlaying(int[] uids, AudioDeviceInfo dev) {
+        if (!helperUp) return false;
+        HelperClient hc = new HelperClient(prefs.helperToken(), prefs.helperPort());
+        return HelperClient.targetPlayingOn(hc.players(), uids, dev.getType());
+    }
+
+    /**
+     * 이어폰을 빼면 안드로이드가 음악을 멈추는 경우가 많음(버즈 착용 감지 포함).
+     * 빼기 직전에 음악이 나오고 있었고 지금 소리가 차(오토)로 가는 상태면, 차에서 이어서 재생함.
+     */
+    private void maybeResumeInCar() {
+        if (!prefs.resumeOnUnplug() || !prefs.enabled()) return;
+        boolean recent = musicWasActive || System.currentTimeMillis() - musicStoppedAt < 8000;
+        if (!recent) return;
+        worker.postDelayed(() -> {
+            if (am.isMusicActive()) return; // 멈추지 않고 이미 차로 이어서 나오는 중
+            if (pickDevice() != null) return; // 그새 다시 꽂음
+            int routed = com.feather.earphone.core.RouteProbe.probe();
+            if (routed != AudioDeviceInfo.TYPE_REMOTE_SUBMIX) return; // 차(오토)로 가는 상태가 아니면 건드리지 않음
+            long t = android.os.SystemClock.uptimeMillis();
+            am.dispatchMediaKeyEvent(new android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_DOWN,
+                    android.view.KeyEvent.KEYCODE_MEDIA_PLAY, 0));
+            am.dispatchMediaKeyEvent(new android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_UP,
+                    android.view.KeyEvent.KEYCODE_MEDIA_PLAY, 0));
+            L.i("TESTRESULT resumed in car after unplug");
+        }, 1800);
+    }
+
     /**
      * 우리 규칙이 실제로 이기는지 확인함. 안드로이드 오토가 우리보다 먼저 규칙을 등록했으면 오토가 이김.
      * 이때는 한 번만 다시 등록해 보고(이어폰을 다시 연결한 경우 대비), 그래도 안 되면 안내만 함.
@@ -473,11 +522,25 @@ public class RouterService extends Service {
         if (r.detail.startsWith("registered")) reRegistered = true; // 방금 새로 등록했으면 또 할 필요 없음
         int routed = com.feather.earphone.core.RouteProbe.probe();
         L.i("TESTRESULT verify routed=" + routed + " want=" + dev.getType());
-        if (DevicePicker.sameKind(routed, dev.getType())) {
+        if (DevicePicker.sameKind(routed, dev.getType()) || targetPlaying(uids, dev)) {
             reRegistered = false;
+            verifyUnknown = 0;
             updateNotification(Prefs.STATUS_OK, appNames + " → " + DevicePicker.label(dev) + suffix);
             return;
         }
+        if (routed != AudioDeviceInfo.TYPE_REMOTE_SUBMIX) {
+            // 측정용 소리가 아직 아무 데로도 안 나갔거나(막 연결된 블루투스 등) 알 수 없는 곳 → 오판하지 않고 잠시 뒤 다시 확인
+            if (verifyUnknown++ < 3) {
+                updateNotification(Prefs.STATUS_OK, appNames + " → " + DevicePicker.label(dev) + suffix);
+                schedule(4000);
+                return;
+            }
+            verifyUnknown = 0;
+            updateNotification(Prefs.STATUS_WARN, DevicePicker.label(dev) + "으로 보내는지 확인하지 못했어요. "
+                    + "이어폰을 다시 연결해 보세요" + suffix);
+            return;
+        }
+        verifyUnknown = 0;
         if (!reRegistered) {
             reRegistered = true;
             reRegister.run();
@@ -540,6 +603,7 @@ public class RouterService extends Service {
     @Override
     public void onDestroy() {
         am.unregisterAudioDeviceCallback(deviceCallback);
+        am.unregisterAudioPlaybackCallback(playbackCallback);
         getContentResolver().unregisterContentObserver(adbObserver);
         getContentResolver().unregisterContentObserver(usbObserver);
         try {

@@ -427,6 +427,16 @@ public class MainActivity extends Activity {
         r.addView(boot);
         c.addView(r);
 
+        LinearLayout rr = Ui.row(this);
+        rr.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
+        rr.addView(Ui.text(this, "이어폰을 빼면 차에서 이어서 재생", 15, Ui.TEXT, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Switch resume = new Switch(this);
+        resume.setChecked(prefs.resumeOnUnplug());
+        resume.setOnCheckedChangeListener((b, on) -> prefs.setResumeOnUnplug(on));
+        rr.addView(resume);
+        c.addView(rr);
+
         Button battery = Ui.button(this, "배터리 사용 설정", false);
         battery.setOnClickListener(v -> openBatterySettings());
         c.addView(battery);

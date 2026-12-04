@@ -165,6 +165,41 @@ public final class RouterServer {
         }
     }
 
+    /**
+     * 지금 재생 중인 소리들이 실제로 어느 기기로 나가는지: "uid:용도:상태:기기종류" 를 공백으로 이음.
+     * 상태 2 = 재생 중. (측정용 소리 대신 실제 앱 소리로 확인하려고)
+     */
+    static String players() {
+        StringBuilder b = new StringBuilder();
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            android.os.IBinder bind = (android.os.IBinder) sm.getMethod("getService", String.class).invoke(null, "audio");
+            Object svc = Class.forName("android.media.IAudioService$Stub")
+                    .getMethod("asInterface", android.os.IBinder.class).invoke(null, bind);
+            java.util.List<?> confs = (java.util.List<?>) svc.getClass().getMethod("getActivePlaybackConfigurations")
+                    .invoke(svc);
+            for (Object c : confs) {
+                Class<?> k = c.getClass();
+                int uid = (Integer) k.getMethod("getClientUid").invoke(c);
+                int st = (Integer) k.getMethod("getPlayerState").invoke(c);
+                android.media.AudioAttributes a = (android.media.AudioAttributes) k.getMethod("getAudioAttributes")
+                        .invoke(c);
+                int dev = -1;
+                try {
+                    Object d = k.getMethod("getAudioDeviceInfo").invoke(c);
+                    if (d != null) dev = ((AudioDeviceInfo) d).getType();
+                } catch (Throwable ignored) {
+                    // 기기 정보가 없는 버전
+                }
+                b.append(uid).append(':').append(a.getUsage()).append(':').append(st).append(':').append(dev)
+                        .append(' ');
+            }
+        } catch (Throwable e) {
+            b.append("err ").append(e.getClass().getSimpleName());
+        }
+        return b.toString().trim();
+    }
+
     /** 로그와 시작 기록 파일(표준 출력) 양쪽에 남김 */
     private static void say(String m) {
         L.i(m);
@@ -268,6 +303,8 @@ public final class RouterServer {
                     r = FakeAuto.state().equals("on") ? "OK on" : "FAIL " + FakeAuto.state();
                 }
                 write(out, r);
+            } else if (line.equals("PLAYERS")) {
+                write(out, players());
             } else if (line.equals("DIAG")) {
                 // 원인 기록: 서버 상태 + 출력 기기 + 시스템에 등록된 소리 규칙 순서 + 최근 기록 (한 줄로 보냄)
                 StringBuilder b = new StringBuilder();
@@ -280,6 +317,7 @@ public final class RouterServer {
                 for (AudioDeviceInfo d : PolicyRouter.outputDevicesStatic()) {
                     b.append(' ').append(d.getType()).append(':').append(d.getProductName());
                 }
+                b.append('\n').append("[players] ").append(players());
                 b.append('\n').append("[mixes]\n").append(mixSummary()).append("[log]\n").append(L.recent());
                 write(out, b.toString().replace("\r", "").replace("\n", "\\n"));
             } else if (line.equals("STOP")) {

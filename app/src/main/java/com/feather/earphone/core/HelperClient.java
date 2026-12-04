@@ -97,6 +97,32 @@ public final class HelperClient {
         return r == null || r.isEmpty() ? null : r.get(0);
     }
 
+    /** 지금 재생 중인 소리와 나가는 기기 ("uid:용도:상태:기기종류" 공백 구분). 서버가 없으면 null */
+    public String players() {
+        List<String> r = sendWithTimeout(5000, "PLAYERS");
+        return r == null || r.isEmpty() ? null : r.get(0);
+    }
+
+    /** 고른 앱 중 하나라도 지금 재생 중이고, 원하는 이어폰과 같은 갈래로 나가고 있는지 */
+    public static boolean targetPlayingOn(String players, int[] uids, int wantType) {
+        if (players == null || uids == null) return false;
+        for (String p : players.split(" ")) {
+            String[] f = p.split(":");
+            if (f.length < 4) continue;
+            try {
+                int uid = Integer.parseInt(f[0]);
+                int state = Integer.parseInt(f[2]);
+                int dev = Integer.parseInt(f[3]);
+                if (state != 2) continue;
+                for (int u : uids) {
+                    if (u == uid && DevicePicker.sameKind(dev, wantType)) return true;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return false;
+    }
+
     /** 원인 기록 (여러 줄). 서버가 없으면 null */
     public String diag() {
         List<String> r = sendWithTimeout(20000, "DIAG");
