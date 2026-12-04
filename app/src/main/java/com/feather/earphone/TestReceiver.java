@@ -73,6 +73,19 @@ public class TestReceiver extends BroadcastReceiver {
                 }).start();
                 break;
             }
+            case "diag": {
+                // 원인 기록(소리 규칙 등록 순서) 읽기가 실제 시스템 출력에서 되는지 확인용
+                final PendingResult pr2 = goAsync();
+                new Thread(() -> {
+                    String d = new com.feather.earphone.core.HelperClient(p.helperToken(), p.helperPort()).diag();
+                    com.feather.earphone.core.L.i("TESTRESULT diagmix order="
+                            + com.feather.earphone.core.MixOrder.compact(d)
+                            + " aaFirst=" + com.feather.earphone.core.MixOrder.aaBeforeSlots(d));
+                    com.feather.earphone.core.L.i("DIAGRAW " + (d == null ? "null" : d.replace('\n', '¶')));
+                    pr2.finish();
+                }).start();
+                break;
+            }
             case "earphonetest": {
                 context.startActivity(new Intent(context, EarphoneTestActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 break;

@@ -168,6 +168,11 @@ phase T1_inhelper_aa_no_earphone
 send --es cmd fakeaa --ez on true
 sleep 14
 
+phase T1b_diag_order
+# 원인 기록: 실제 dumpsys 출력에서 규칙 순서(대기 규칙 → 오토 흉내)를 읽어 내는지
+send --es cmd diag
+sleep 8
+
 phase T2_earphone_after_inhelper_aa
 send --es cmd sim --ez on true
 sleep 14

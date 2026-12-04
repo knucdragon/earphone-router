@@ -102,6 +102,61 @@ public final class RouterServer {
         Looper.loop();
     }
 
+    /**
+     * 시스템(오디오 정책)에 등록된 소리 규칙을 등록 순서대로 요약함. 앞에 있는 규칙이 이김.
+     * 오토(LOOP_BACK) 규칙이 우리 대기 규칙(RENDER, 주소 없음)보다 앞이면 '오토가 먼저' 상태.
+     */
+    static String mixSummary() {
+        StringBuilder b = new StringBuilder();
+        try {
+            Process p = Runtime.getRuntime().exec(new String[]{"dumpsys", "media.audio_policy"});
+            java.io.BufferedReader r = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8));
+            String line;
+            boolean in = false;
+            int lines = 0;
+            String cur = null;
+            StringBuilder raw = new StringBuilder();
+            while ((line = r.readLine()) != null) {
+                String t = line.trim();
+                if (!in) {
+                    if (t.toLowerCase(java.util.Locale.ROOT).contains("policy mix")) in = true;
+                    continue;
+                }
+                if (raw.length() < 3000) raw.append(t).append('\n');
+                if (t.startsWith("- Mix ") || t.matches("^Mix \\d+.*")) {
+                    if (cur != null) b.append(cur).append('\n');
+                    cur = t.replace("- ", "").replace(":", "");
+                    continue;
+                }
+                if (cur == null) {
+                    if (++lines > 40) break;
+                    continue;
+                }
+                if (t.isEmpty() || (!t.startsWith("-") && !t.startsWith("Criterion"))) {
+                    // 다음 구역 시작
+                    if (!t.isEmpty()) break;
+                    continue;
+                }
+                String v = t.replaceFirst("^-\\s*", "");
+                if (v.startsWith("Route Flags")) cur += " | " + v.replace("Route Flags: ", "flags=");
+                else if (v.startsWith("device type")) cur += " | " + v.replace("device type: ", "dev=")
+                        .replace("AUDIO_DEVICE_OUT_", "");
+                else if (v.startsWith("device address")) cur += " | " + v.replace("device address: ", "addr=");
+                else if (v.startsWith("Criterion")) cur += " | " + v;
+                if (cur.length() > 600) cur = cur.substring(0, 600);
+                if (b.length() > 6000) break;
+            }
+            if (cur != null) b.append(cur).append('\n');
+            if (b.length() == 0 && raw.length() > 0) b.append("(raw)\n").append(raw);
+            p.destroy();
+        } catch (Throwable e) {
+            b.append("dumpsys failed: ").append(e).append('\n');
+        }
+        if (b.length() == 0) b.append("(no mixes found)\n");
+        return b.toString();
+    }
+
     /** 로그와 시작 기록 파일(표준 출력) 양쪽에 남김 */
     private static void say(String m) {
         L.i(m);
@@ -205,6 +260,19 @@ public final class RouterServer {
                     r = FakeAuto.state().equals("on") ? "OK on" : "FAIL " + FakeAuto.state();
                 }
                 write(out, r);
+            } else if (line.equals("DIAG")) {
+                // 원인 기록: 서버 상태 + 출력 기기 + 시스템에 등록된 소리 규칙 순서 + 최근 기록 (한 줄로 보냄)
+                StringBuilder b = new StringBuilder();
+                b.append("[helper] v").append(HelperProtocol.VERSION).append(" last=").append(lastResult)
+                        .append(" slots=").append(SLOTS.capability()).append(" fakeaa=").append(FakeAuto.state())
+                        .append(" mode=").append(mode).append(" uids=").append(java.util.Arrays.toString(uids))
+                        .append(" excluded=").append(excluded).append('\n');
+                b.append("[outputs]");
+                for (AudioDeviceInfo d : PolicyRouter.outputDevicesStatic()) {
+                    b.append(' ').append(d.getType()).append(':').append(d.getProductName());
+                }
+                b.append('\n').append("[mixes]\n").append(mixSummary()).append("[log]\n").append(L.recent());
+                write(out, b.toString().replace("\r", "").replace("\n", "\\n"));
             } else if (line.equals("STOP")) {
                 main.post(() -> {
                     FakeAuto.stop();
@@ -234,17 +302,18 @@ public final class RouterServer {
         } else {
             dev = DevicePicker.pick(outs, mode, excluded);
         }
-        // 블루투스 기기가 둘 이상이면(차량 블루투스 + 이어폰 등) 종류만으로는 어느 기기인지 못 가리므로
-        // 대기 규칙 대신 그 기기를 콕 집어 등록함
-        int btCount = 0;
-        for (AudioDeviceInfo d : outs) if (DevicePicker.isBluetooth(d.getType())) btCount++;
+        // 대기 규칙은 '기기 종류' 단위라서, 같은 종류 블루투스 기기가 둘 이상 연결돼 있을 때만
+        // 어느 기기인지 못 가림 → 그때만 그 기기를 콕 집어 등록함.
+        // (예전엔 종류가 달라도(차량 A2DP + 이어폰 LE 오디오 등) 둘이면 대기 규칙을 안 써서 오토에 밀렸음)
+        int sameType = 0;
+        if (dev != null) for (AudioDeviceInfo d : outs) if (d.getType() == dev.getType()) sameType++;
         Integer slotType = dev == null ? null
-                : (DevicePicker.isBluetooth(dev.getType()) && btCount > 1 ? null : dev.getType());
+                : (DevicePicker.isBluetooth(dev.getType()) && sameType > 1 ? null : dev.getType());
         boolean viaSlot = SLOTS.route(slotType, uids);
         PolicyRouter.Result r = viaSlot
                 ? ROUTER.apply(null, new int[0], null, Looper.getMainLooper())
                 : ROUTER.apply(null, uids, dev, Looper.getMainLooper());
-        String how = viaSlot ? "slot" : r.detail;
+        String how = viaSlot ? "slot type=" + slotType : r.detail;
         String res = (r.ok ? "OK " : "FAIL ") + DevicePicker.label(dev).replace(' ', '_') + " " + how.replace(' ', '_');
         if (!how.startsWith("unchanged") && !how.equals(lastHow)) {
             L.i("helper: apply " + (r.ok ? "OK " : "FAIL ") + how + " device=" + DevicePicker.label(dev));

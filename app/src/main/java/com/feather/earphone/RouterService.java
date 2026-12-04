@@ -489,8 +489,9 @@ public class RouterService extends Service {
             }
         }
         L.i("TESTRESULT verify=aa_first");
-        updateNotification(Prefs.STATUS_WAIT, "오토가 이어폰보다 먼저 연결돼서 지금은 차로 나와요. "
-                + "오토 연결을 한 번 끊었다 다시 연결하면 " + DevicePicker.label(dev) + "로 바뀌어요" + suffix);
+        updateNotification(Prefs.STATUS_WAIT, "오토가 먼저 연결돼 있어서 지금은 차로 나와요. "
+                + "폰 와이파이를 껐다 켜거나 시동을 껐다 켜서 오토를 다시 연결하면 " + DevicePicker.label(dev)
+                + "로 바뀌어요" + suffix);
         schedule(10_000);
     }
 

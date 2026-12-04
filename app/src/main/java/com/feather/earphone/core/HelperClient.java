@@ -97,6 +97,12 @@ public final class HelperClient {
         return r == null || r.isEmpty() ? null : r.get(0);
     }
 
+    /** 원인 기록 (여러 줄). 서버가 없으면 null */
+    public String diag() {
+        List<String> r = sendWithTimeout(20000, "DIAG");
+        return r == null || r.isEmpty() || r.get(0) == null ? null : r.get(0).replace("\\n", "\n");
+    }
+
     /** 점검용 오토 흉내 켜기(연장)/끄기. "OK on" / "OK off" / "FAIL …", 서버가 없으면 null */
     public String fakeAa(boolean on) {
         List<String> r = send("FAKEAA " + (on ? 1 : 0));

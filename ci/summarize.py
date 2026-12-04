@@ -28,6 +28,7 @@ EXPECT = {
     "Q3_earphone_removed": (25, 25, "active=false result=0"),
     "Q4_earphone_again": (2, 25, "active=true result=0"),
     "T1_inhelper_aa_no_earphone": (25, 25, "fakeaa on result=OK on"),
+    "T1b_diag_order": (25, 25, "diagmix order=R:"),
     "T2_earphone_after_inhelper_aa": (2, 25, None),
     "T3_inhelper_aa_off": (2, 2, "fakeaa off result=OK off"),
     "T4_check_screen": (25, 25, "earphonetest state=PLUG"),
@@ -48,6 +49,7 @@ DESC = {
     "Q3_earphone_removed": "[대기 규칙] 이어폰 분리 → 다시 차로",
     "Q4_earphone_again": "[대기 규칙] 이어폰 다시 연결 → 다시 이어폰",
     "T1_inhelper_aa_no_earphone": "[점검 기능] 권한 서버 안의 오토 흉내가 소리를 가로챔",
+    "T1b_diag_order": "[원인 기록] 시스템 규칙 순서를 읽음 (대기 규칙이 오토 흉내보다 앞)",
     "T2_earphone_after_inhelper_aa": "[점검 기능] 오토 흉내 켠 뒤 이어폰 연결 → 이어폰",
     "T3_inhelper_aa_off": "[점검 기능] 오토 흉내를 끄면 원래대로",
     "T4_check_screen": "[점검 기능] 점검 화면이 오토 흉내를 켜고 '이어폰을 꽂아 주세요'까지 진행",
@@ -106,7 +108,10 @@ def report(folder, api):
     passed = {}
     for ph, (ea, eb, note) in EXPECT.items():
         desc = DESC[ph]
-        if ph == "T4_check_screen" and api.isdigit() and int(api) < 35:
+        if ph == "T1b_diag_order" and api.isdigit() and int(api) < 35:
+            desc += " (안드로이드 14: 대기 규칙 없음 → 오토 흉내만)"
+            ea, eb, note = 25, 25, "diagmix order=L:"
+        elif ph == "T4_check_screen" and api.isdigit() and int(api) < 35:
             desc += " (안드로이드 14: '15 이상에서만 돼요' 안내)"
             ea, eb, note = 2, 2, "earphonetest state=UNSUPPORTED"
         elif (ph.startswith("Q") or ph == "T2_earphone_after_inhelper_aa") and api.isdigit() and int(api) < 35:

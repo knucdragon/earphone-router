@@ -150,14 +150,18 @@ public final class SlotRouter {
         java.util.Arrays.sort(sorted);
         for (Slot s : slots) {
             boolean want = targetType != null && s.type == targetType && uids.length > 0;
-            if (want) handled = true;
             String key = want ? java.util.Arrays.toString(sorted) : "none";
-            if (key.equals(s.key)) continue;
+            if (key.equals(s.key)) {
+                if (want) handled = true;
+                continue;
+            }
             try {
                 int res = update(s, want ? uids : new int[]{NOBODY_UID});
                 if (res == 0) {
                     s.active = want;
                     s.key = key;
+                    // 실제로 바뀐 경우만 '대기 규칙으로 처리함' (실패하면 기기를 콕 집은 규칙으로 대신함)
+                    if (want) handled = true;
                 }
                 L.i("slot: update type=" + s.type + " active=" + want + " result=" + res);
             } catch (Throwable t) {

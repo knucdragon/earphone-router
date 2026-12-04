@@ -40,6 +40,12 @@ public class EarphoneTestActivity extends Activity {
     /** 화면에 쓸 이어폰 이름 ('C타입 이어폰' 등) */
     private volatile String earName = "이어폰";
     private volatile boolean startedWithEarphone;
+    /** 실제 안드로이드 오토가 연결돼 있어서 그걸로 확인하는지 (아니면 오토 흉내 사용) */
+    private volatile boolean realAa;
+    /** 실패했을 때 모은 원인 기록과 판단 */
+    private volatile String diag = "";
+    private volatile boolean aaFirst;
+    private volatile int lastStep;
     private volatile String detail = "";
     private volatile String slotInfo = "";
     private volatile boolean cancelled;
@@ -93,6 +99,7 @@ public class EarphoneTestActivity extends Activity {
 
     private void set(S s) {
         state = s;
+        if (s != S.DONE_FAIL && s != S.ENV_FAIL) lastStep = stepIndex();
         L.i("TESTRESULT earphonetest state=" + s + " " + detail);
         runOnUiThread(this::render);
     }
@@ -195,13 +202,18 @@ public class EarphoneTestActivity extends Activity {
             Thread.sleep(4500); // 이어폰이 빠진 뒤 권한 서버가 대기 규칙을 준비할 시간 (2초마다 확인함)
             String slots = hc.slots();
             slotInfo = slots == null ? "-" : slots;
-            String r = hc.fakeAa(true);
-            if (r == null || !r.startsWith("OK")) {
-                detail = "오토 흉내를 켜지 못했어요 (" + r + ")";
-                set(S.ENV_FAIL);
-                return;
+            // 실제 오토가 이미 연결돼 있으면(이어폰이 빠진 지금 이 앱 소리가 오토로 가면) 실제 오토로 확인함
+            realAa = earphone() == null && RouteProbe.probe() == SUBMIX;
+            if (!realAa) {
+                String r = hc.fakeAa(true);
+                if (r == null || !r.startsWith("OK")) {
+                    detail = "오토 흉내를 켜지 못했어요 (" + r + ")";
+                    collectDiag();
+                    set(S.ENV_FAIL);
+                    return;
+                }
+                fakeOn = true;
             }
-            fakeOn = true;
             // 오토 흉내가 소리를 가로채는지 (이어폰이 빠져 있을 때만 잴 수 있음)
             while (true) {
                 if (earphone() != null) {
@@ -214,6 +226,7 @@ public class EarphoneTestActivity extends Activity {
                 if (routed == SUBMIX) break;
                 if (earphone() != null) continue; // 재는 중에 꽂음 → 다시 빼 달라고 함
                 detail = "오토 흉내가 소리를 가로채지 못했어요 (측정값 " + routed + ")";
+                collectDiag();
                 set(S.ENV_FAIL);
                 return;
             }
@@ -240,7 +253,9 @@ public class EarphoneTestActivity extends Activity {
                     detail = slot
                             ? "대기 규칙은 준비됐는데 소리가 " + earName + "으로 가지 않았어요 (측정값 " + routed + ")"
                             : "이 폰은 " + earName + "을 빼 둔 상태에서는 대기 규칙을 받아 주지 않아요";
-                    prefs.setLateTest("fail|" + want + "|" + (slot ? "route" : "noslot"));
+                    collectDiag();
+                    // 오토가 권한 서버보다 먼저 연결돼 있던 경우는 폰 한계가 아니므로 결과로 남기지 않음
+                    if (!aaFirst) prefs.setLateTest("fail|" + want + "|" + (slot ? "route" : "noslot"));
                     set(S.DONE_FAIL);
                     return;
                 }
@@ -259,6 +274,7 @@ public class EarphoneTestActivity extends Activity {
                         continue;
                     }
                     detail = "이어폰을 뺐는데 소리가 차로 돌아가지 않았어요 (측정값 " + back + ")";
+                    collectDiag();
                     prefs.setLateTest("fail|back");
                     set(S.DONE_FAIL);
                     return;
@@ -271,6 +287,7 @@ public class EarphoneTestActivity extends Activity {
         } catch (Throwable t) {
             L.w("earphone test failed", t);
             detail = "오류: " + t.getMessage();
+            collectDiag();
             set(S.ENV_FAIL);
         } finally {
             if (fakeOn) {
@@ -279,6 +296,25 @@ public class EarphoneTestActivity extends Activity {
             }
             RouterService.refresh(getApplicationContext());
         }
+    }
+
+    /** 원인 기록: 권한 서버 상태·출력 기기·등록된 소리 규칙 순서 + 이 화면의 측정값 */
+    private void collectDiag() {
+        StringBuilder b = new StringBuilder();
+        b.append("[test] state=").append(state).append(" round=").append(round).append(" realAa=").append(realAa)
+                .append(" fakeOn=").append(fakeOn).append(" detail=").append(detail).append('\n');
+        b.append("[app outputs]");
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            b.append(' ').append(d.getType()).append(':').append(d.getProductName());
+        }
+        b.append('\n');
+        String h = hc.diag();
+        b.append(h == null ? "[helper] 응답 없음\n" : h);
+        diag = b.toString();
+        Boolean first = com.feather.earphone.core.MixOrder.aaBeforeSlots(h);
+        aaFirst = first != null && first;
+        prefs.setLastDiag(diag);
+        L.i("TESTRESULT earphonetest diag aaFirst=" + aaFirst + "\n" + diag);
     }
 
     private static boolean hasSlot(String slots, int type) {
@@ -307,6 +343,9 @@ public class EarphoneTestActivity extends Activity {
                 return 3;
             case DONE_OK:
                 return 5;
+            case DONE_FAIL:
+            case ENV_FAIL:
+                return lastStep;
             default:
                 return 0;
         }
@@ -373,8 +412,8 @@ public class EarphoneTestActivity extends Activity {
                         "차에서 오토가 먼저 연결된 상태를 만들려고 해요. 빼면 자동으로 넘어가요."));
                 break;
             case PREPARE:
-                waiting(c, "오토 흉내를 켜는 중…", "폰 안에 '안드로이드 오토 흉내'를 잠깐 켜요. "
-                        + "설정하는 동안에는 다른 앱 소리가 안 나와요. 아직 꽂지 말고 기다려 주세요.");
+                waiting(c, "준비하는 중…", "안드로이드 오토가 연결돼 있으면 실제 오토로, 없으면 폰 안의 '오토 흉내'로 "
+                        + "확인해요. 아직 꽂지 말고 기다려 주세요.");
                 break;
             case EARLY:
                 c.addView(Ui.infoRow(this, R.drawable.ic_stat_earphone, Ui.WARN_SOFT, Ui.WARN, "조금 일찍 꽂았어요",
@@ -384,7 +423,8 @@ public class EarphoneTestActivity extends Activity {
                 if (round == 1) {
                     c.addView(Ui.infoRow(this, R.drawable.ic_stat_earphone, Ui.ACCENT, 0xFFFFFFFF,
                             "이제 " + earName + "을 다시 꽂아 주세요", "꽂으면 자동으로 재요."));
-                    c.addView(Ui.box(this, "✓ 오토 흉내 연결됨 — 지금은 차에서 오토가 먼저 연결된 상태와 같아요",
+                    c.addView(Ui.box(this, realAa ? "✓ 실제 안드로이드 오토 연결됨 — 실제 오토로 확인해요"
+                                    : "✓ 오토 흉내 연결됨 — 지금은 차에서 오토가 먼저 연결된 상태와 같아요",
                             Ui.OK_SOFT, Ui.OK));
                     boolean usbSlot = hasSlot(slotInfo, AudioDeviceInfo.TYPE_USB_HEADSET)
                             || hasSlot(slotInfo, AudioDeviceInfo.TYPE_USB_DEVICE);
@@ -417,14 +457,25 @@ public class EarphoneTestActivity extends Activity {
                 closeButton(c);
                 break;
             case DONE_FAIL:
-                c.addView(Ui.infoRow(this, R.drawable.ic_shield, Ui.WARN_SOFT, Ui.WARN, "이 폰에서는 자동으로 안 바뀌었어요",
-                        detail));
-                c.addView(Ui.box(this, "이어폰을 오토보다 먼저 꽂으면 정상으로 동작해요. 차에서는 시동 걸기 전에 꽂아 주세요.",
-                        Ui.GRAY_SOFT, Ui.SUB));
+                if (aaFirst) {
+                    c.addView(Ui.infoRow(this, R.drawable.ic_car, Ui.WARN_SOFT, Ui.WARN,
+                            "오토가 권한 서버보다 먼저 연결돼 있어요",
+                            "그래서 이번엔 이어폰으로 안 바뀌었어요. 폰 한계가 아니라 연결 순서 문제예요."));
+                    c.addView(Ui.box(this, "안드로이드 오토를 완전히 끊었다 다시 연결한 뒤 '다시 하기'를 눌러 주세요. "
+                            + "무선 오토는 블루투스가 아니라 와이파이로 연결돼서, 폰 와이파이를 껐다 켜거나 "
+                            + "시동을 껐다 켜야 다시 연결돼요.", Ui.ACCENT_SOFT, Ui.ACCENT));
+                } else {
+                    c.addView(Ui.infoRow(this, R.drawable.ic_shield, Ui.WARN_SOFT, Ui.WARN,
+                            "이 폰에서는 자동으로 안 바뀌었어요", detail));
+                    c.addView(Ui.box(this, "이어폰을 오토보다 먼저 꽂으면 정상으로 동작해요. 차에서는 시동 걸기 전에 꽂아 주세요.",
+                            Ui.GRAY_SOFT, Ui.SUB));
+                }
+                diagBox(c);
                 retryButtons(c);
                 break;
             case ENV_FAIL:
                 c.addView(Ui.infoRow(this, R.drawable.ic_shield, Ui.WARN_SOFT, Ui.WARN, "설정을 이어 가지 못했어요", detail));
+                diagBox(c);
                 retryButtons(c);
                 break;
         }
@@ -435,6 +486,28 @@ public class EarphoneTestActivity extends Activity {
         tech.setGravity(Gravity.CENTER);
         tech.setPadding(0, Ui.dp(this, 12), 0, 0);
         root.addView(tech);
+    }
+
+    /** 원인 기록 보기 + 복사 */
+    private void diagBox(LinearLayout c) {
+        String d = diag;
+        if (d == null || d.isEmpty()) return;
+        LinearLayout box = Ui.box(this, null, Ui.GRAY_SOFT, Ui.SUB);
+        box.addView(Ui.text(this, "원인 기록 ('기록 복사'를 눌러 보내 주세요)", 13, Ui.SUB, true));
+        String tail = d.length() > 1200 ? d.substring(0, 1200) + "…" : d;
+        TextView t = Ui.text(this, tail, 10, Ui.TEXT, false);
+        t.setTypeface(android.graphics.Typeface.MONOSPACE);
+        t.setTextIsSelectable(true);
+        t.setPadding(0, Ui.dp(this, 6), 0, 0);
+        box.addView(t);
+        c.addView(box);
+        Button copy = Ui.button(this, "기록 복사", false);
+        copy.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("깃털 이어폰 기록", d));
+            Ui.toast(this, "복사했어요. 채팅에 붙여 넣어 주세요");
+        });
+        c.addView(copy);
     }
 
     private void waiting(LinearLayout c, String title, String sub) {
