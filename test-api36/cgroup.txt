@@ -1,0 +1,18 @@
++ echo helper_pid=5063
+helper_pid=5063
++ echo adbd_pid=536
+adbd_pid=536
++ echo '--- helper'
+--- helper
++ adb shell cat /proc/5063/cgroup
+3:cpuset:/
+2:cpu:/
+1:blkio:/
+0::/system/uid_0/pid_536
++ echo '--- adbd'
+--- adbd
++ adb shell cat /proc/536/cgroup
+3:cpuset:/
+2:cpu:/
+1:blkio:/
+0::/system/uid_0/pid_536

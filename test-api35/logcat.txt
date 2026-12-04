@@ -1,0 +1,867 @@
+--------- beginning of main
+I/EarphoneRouter( 2458): TESTCMD onboarded
+I/ERPHASE ( 2554): P0_baseline
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERPHASE ( 3142): P1_fake_android_auto
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/FAKEAA  ( 3147): registered result=0
+--------- beginning of system
+V/AudioPolicy( 3147): Null context, checking permission via ActivityManager
+V/AudioPolicy( 3147): Null context, checking permission via ActivityManager
+I/FAKEAA  ( 3147): sink recording state=3
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 3147): sink bytes=969600
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 3147): sink bytes=1929600
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 3147): sink bytes=2899200
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERPHASE ( 3580): P2_direct_after_aa
+I/EarphoneRouter( 2458): TESTCMD direct
+I/EarphoneRouter( 2458): slot: register type=22 result=-1
+I/EarphoneRouter( 2458): slot: register type=3 result=-1
+I/EarphoneRouter( 2458): slot: register type=4 result=-1
+I/EarphoneRouter( 2458): slot: register type=11 result=-1
+I/EarphoneRouter( 2458): slot: register type=8 result=-1
+I/EarphoneRouter( 2458): slot: register type=26 result=-1
+I/EarphoneRouter( 2458): TESTRESULT slot probe=-
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK registered [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 3147): sink bytes=3859200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 3147): sink bytes=4828800
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERPHASE ( 3817): P3_direct_then_aa_restarted
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/FAKEAA  ( 3852): registered result=0
+V/AudioPolicy( 3852): Null context, checking permission via ActivityManager
+V/AudioPolicy( 3852): Null context, checking permission via ActivityManager
+I/FAKEAA  ( 3852): sink recording state=3
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 3852): sink bytes=960000
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 3852): sink bytes=1929600
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 3852): sink bytes=2899200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERPHASE ( 4049): P4_direct_stopped
+I/EarphoneRouter( 2458): TESTCMD stop
+I/EarphoneRouter( 2458): TESTRESULT disabled
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 3852): sink bytes=3859200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/FAKEAA  ( 3852): sink bytes=4828800
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERPHASE ( 4342): P5_earphone_first_then_aa
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/EarphoneRouter( 2458): TESTCMD auto
+I/EarphoneRouter( 2458): probe: OK registered [10209]@2|
+I/EarphoneRouter( 2458): TESTRESULT probe direct=true
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK registered [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/FAKEAA  ( 4487): registered result=0
+V/AudioPolicy( 4487): Null context, checking permission via ActivityManager
+V/AudioPolicy( 4487): Null context, checking permission via ActivityManager
+I/FAKEAA  ( 4487): sink recording state=3
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 4487): sink bytes=960000
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/FAKEAA  ( 4487): sink bytes=1929600
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERPHASE ( 4523): P5b_no_earphone
+I/EarphoneRouter( 2458): TESTCMD auto
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK cleared device=없음
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 4487): sink bytes=2899200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 4487): sink bytes=3859200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 4487): sink bytes=4828800
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERPHASE ( 4535): P5_end
+I/EarphoneRouter( 2458): TESTCMD stop
+I/EarphoneRouter( 2458): TESTRESULT disabled
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 4487): sink bytes=5788800
+I/ERPHASE ( 4544): P6_helper_after_aa
+I/EarphoneRouter( 2458): TESTCMD launchcmd
+I/EarphoneRouter( 2458): LAUNCHCMD:S=$(command -v setsid); echo "launch $(date +%T) sdk=$(getprop ro.build.version.sdk) setsid=$S" > /data/local/tmp/feather_earphone.log; CLASSPATH='/data/app/~~fnQnJfo454-wxwJ-Skyz-g==/com.feather.earphone-HI_JLSVm_i-FcHyKB8-rFw==/base.apk' $S nohup app_process /system/bin --nice-name=feather_earphone com.feather.earphone.shell.RouterServer citoken123 47231 >> /data/local/tmp/feather_earphone.log 2>&1 < /dev/null & i=0; while [ $i -lt 60 ]; do grep -qE 'helper: ready|port busy' /data/local/tmp/feather_earphone.log 2>/dev/null && break; sleep 0.25; i=$((i+1)); done; echo "launcher waited $i" >> /data/local/tmp/feather_earphone.log; echo started
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/EarphoneRouter( 4560): main start uid=2000 sdk=35
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/EarphoneRouter( 4560): helper: setsid skipped (setsid failed: EPERM (Operation not permitted))
+I/EarphoneRouter( 4560): helper: started uid=2000 port=47231 version=4
+I/EarphoneRouter( 4560): slot: register type=22 result=-1
+I/EarphoneRouter( 4560): slot: register type=3 result=-1
+I/EarphoneRouter( 4560): slot: register type=4 result=-1
+I/EarphoneRouter( 4560): slot: register type=11 result=-1
+I/EarphoneRouter( 4560): slot: register type=8 result=-1
+I/EarphoneRouter( 4560): slot: register type=26 result=-1
+I/EarphoneRouter( 4560): helper: slots=
+I/EarphoneRouter( 4560): helper: ready
+I/EarphoneRouter( 4560): helper: apply OK cleared device=없음
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 4487): sink bytes=6758400
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/EarphoneRouter( 2458): TESTCMD helper
+I/EarphoneRouter( 4560): helper: apply OK registered [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) registered_[10209,_10210]@2|
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/FAKEAA  ( 4487): sink bytes=7718400
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/FAKEAA  ( 4487): sink bytes=8688000
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) unchanged_[10209,_10210]@2|
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 4487): sink bytes=9657600
+I/ERPHASE ( 4660): P7_helper_then_aa_restarted
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) unchanged_[10209,_10210]@2|
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/FAKEAA  ( 4670): registered result=0
+V/AudioPolicy( 4670): Null context, checking permission via ActivityManager
+V/AudioPolicy( 4670): Null context, checking permission via ActivityManager
+I/FAKEAA  ( 4670): sink recording state=3
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) unchanged_[10209,_10210]@2|
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4670): sink bytes=960000
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/FAKEAA  ( 4670): sink bytes=1929600
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4670): sink bytes=2899200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERPHASE ( 4714): P7b_helper_down_fallback
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/EarphoneRouter( 2458): TESTCMD helper
+I/EarphoneRouter( 2458): TESTRESULT way=helper ensure=FAIL not paired
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK registered [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/FAKEAA  ( 4670): sink bytes=3859200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 4670): sink bytes=4828800
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/EarphoneRouter( 2458): TESTRESULT way=helper ensure=FAIL not paired
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/FAKEAA  ( 4739): registered result=0
+V/AudioPolicy( 4739): Null context, checking permission via ActivityManager
+V/AudioPolicy( 4739): Null context, checking permission via ActivityManager
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4739): sink recording state=3
+I/EarphoneRouter( 2458): TESTRESULT way=helper ensure=FAIL not paired
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/FAKEAA  ( 4739): sink bytes=969600
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/FAKEAA  ( 4739): sink bytes=1929600
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4739): sink bytes=2899200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERPHASE ( 4771): P8_tone
+I/EarphoneRouter( 2458): TESTCMD tone
+I/EarphoneRouter( 2458): TESTRESULT tone routed=2
+I/EarphoneRouter( 2458): TESTRESULT way=helper ensure=FAIL not paired
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4739): sink bytes=3859200
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERPHASE ( 4782): Q0_standby_setup
+I/EarphoneRouter( 2458): TESTCMD stop
+I/EarphoneRouter( 2458): TESTRESULT disabled
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 4739): sink bytes=4828800
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/EarphoneRouter( 2458): TESTCMD launchcmd
+I/EarphoneRouter( 2458): LAUNCHCMD:S=$(command -v setsid); echo "launch $(date +%T) sdk=$(getprop ro.build.version.sdk) setsid=$S" > /data/local/tmp/feather_earphone.log; CLASSPATH='/data/app/~~fnQnJfo454-wxwJ-Skyz-g==/com.feather.earphone-HI_JLSVm_i-FcHyKB8-rFw==/base.apk' $S nohup app_process /system/bin --nice-name=feather_earphone com.feather.earphone.shell.RouterServer citoken123 47231 test >> /data/local/tmp/feather_earphone.log 2>&1 < /dev/null & i=0; while [ $i -lt 60 ]; do grep -qE 'helper: ready|port busy' /data/local/tmp/feather_earphone.log 2>/dev/null && break; sleep 0.25; i=$((i+1)); done; echo "launcher waited $i" >> /data/local/tmp/feather_earphone.log; echo started
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/EarphoneRouter( 4811): main start uid=2000 sdk=35
+I/EarphoneRouter( 4811): helper: setsid skipped (setsid failed: EPERM (Operation not permitted))
+I/EarphoneRouter( 4811): helper: started uid=2000 port=47231 version=4 test
+I/EarphoneRouter( 4811): slot: register type=2 result=0
+I/EarphoneRouter( 4811): helper: slots=2
+I/EarphoneRouter( 4811): helper: ready
+I/EarphoneRouter( 4811): helper: apply OK cleared device=없음
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/EarphoneRouter( 2458): TESTCMD helper
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 cleared
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/FAKEAA  ( 4839): registered result=0
+V/AudioPolicy( 4839): Null context, checking permission via ActivityManager
+V/AudioPolicy( 4839): Null context, checking permission via ActivityManager
+I/FAKEAA  ( 4839): sink recording state=3
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT reregister OK 없음 cleared
+I/EarphoneRouter( 2458): TESTRESULT verify-after-reregister routed=25
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 4839): sink bytes=960000
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERPHASE ( 4869): Q1_aa_no_earphone
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 4839): sink bytes=1929600
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 4839): sink bytes=2899200
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERPHASE ( 4891): Q2_earphone_after_aa
+I/EarphoneRouter( 2458): TESTCMD sim
+I/EarphoneRouter( 4811): helper: sim connected=true
+I/EarphoneRouter( 2458): TESTRESULT sim on=true reply=OK sim true
+I/EarphoneRouter( 4811): slot: update type=2 active=true result=0
+I/EarphoneRouter( 4811): helper: apply OK slot type=2 device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) slot_type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4839): sink bytes=3859200
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/FAKEAA  ( 4839): sink bytes=4828800
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4839): sink bytes=5788800
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERPHASE ( 4904): Q3_earphone_removed
+I/EarphoneRouter( 2458): TESTCMD sim
+I/EarphoneRouter( 4811): helper: sim connected=false
+I/EarphoneRouter( 2458): TESTRESULT sim on=false reply=OK sim false
+I/EarphoneRouter( 4811): slot: update type=2 active=false result=0
+I/EarphoneRouter( 4811): helper: apply OK cleared device=없음
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT reregister OK 없음 cleared
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT verify-after-reregister routed=25
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/FAKEAA  ( 4839): sink bytes=6758400
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/FAKEAA  ( 4839): sink bytes=7718400
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/FAKEAA  ( 4839): sink bytes=8688000
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERPHASE ( 4930): Q4_earphone_again
+I/EarphoneRouter( 2458): TESTCMD sim
+I/EarphoneRouter( 4811): helper: sim connected=true
+I/EarphoneRouter( 2458): TESTRESULT sim on=true reply=OK sim true
+I/EarphoneRouter( 4811): slot: update type=2 active=true result=0
+I/EarphoneRouter( 4811): helper: apply OK slot type=2 device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) slot_type=2
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4839): sink bytes=9657600
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4839): sink bytes=10617600
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/FAKEAA  ( 4839): sink bytes=11587200
+I/ERPHASE ( 4954): Q5_end
+I/ERPHASE ( 4956): T0_inhelper_setup
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) slot_type=2
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/EarphoneRouter( 2458): TESTCMD sim
+I/EarphoneRouter( 4811): helper: sim connected=false
+I/EarphoneRouter( 2458): TESTRESULT sim on=false reply=OK sim false
+I/EarphoneRouter( 4811): slot: update type=2 active=false result=0
+I/EarphoneRouter( 4811): helper: apply OK cleared device=없음
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERPHASE ( 4973): T1_inhelper_aa_no_earphone
+I/EarphoneRouter( 2458): TESTCMD fakeaa
+I/EarphoneRouter( 4811): helper: fakeaa registered
+V/AudioPolicy( 4811): Null context, checking permission via ActivityManager
+V/AudioPolicy( 4811): Null context, checking permission via ActivityManager
+I/EarphoneRouter( 4811): helper: fakeaa on
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/EarphoneRouter( 2458): TESTRESULT fakeaa on result=OK on
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT reregister OK 없음 cleared
+I/EarphoneRouter( 2458): TESTRESULT verify-after-reregister routed=25
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERPHASE ( 5004): T1b_diag_order
+I/EarphoneRouter( 2458): TESTCMD diag
+I/EarphoneRouter( 2458): TESTRESULT diagmix order=R:SPEAKER,L:REMOTE_SUBMIX aaFirst=true
+I/EarphoneRouter( 2458): DIAGRAW [helper] v4 last=OK|없음|unchanged_[10209,_10210]@none slots=2 fakeaa=on mode=9 uids=[10210, 10209] excluded=[] activeMedia=-1¶[outputs] 2:sdk_gphone64_x86_64 25:remote-submix 18:sdk_gphone64_x86_64¶[players] 1000:13:1:-1 10210:1:2:25 10211:1:2:25 10180:13:1:-1¶[mixes]¶Mix 1 | flags=MIX_ROUTE_FLAG_RENDER | dev=SPEAKER | addr= | Criterion 0: RULE_MATCH_UID 2147483632¶Mix 2 | flags=MIX_ROUTE_FLAG_LOOP_BACK | dev=REMOTE_SUBMIX | addr=916300424:ap:24mixp:0 | Criterion 0: RULE_MATCH_ATTRIBUTE_USAGE AUDIO_USAGE_UNKNOWN | Criterion 1: RULE_MATCH_ATTRIBUTE_USAGE AUDIO_USAGE_MEDIA | Criterion 2: RULE_MATCH_ATTRIBUTE_USAGE AUDIO_USAGE_GAME¶[log]¶13:18:29 main start uid=2000 sdk=35¶13:18:29 helper: setsid skipped (setsid failed: EPERM (Operation not permitted))¶13:18:29 helper: started uid=2000 port=47231 version=4 test¶13:18:29 slot: register type=2 result=0¶13:18:29 helper: slots=2¶13:18:29 helper: ready¶13:18:29 helper: apply OK cleared device=없음¶13:18:57 helper: sim connected=true¶13:18:57 slot: update type=2 active=true result=0¶13:18:57 helper: apply OK slot type=2 device=폰 스피커(테스트)¶13:19:11 helper: sim connected=false¶13:19:11 slot: update type=2 active=false result=0¶13:19:11 helper: apply OK cleared device=없음¶13:19:25 helper: sim connected=true¶13:19:25 slot: update type=2 active=true result=0¶13:19:25 helper: apply OK slot type=2 device=폰 스피커(테스트)¶13:19:41 helper: sim connected=false¶13:19:41 slot: update type=2 active=false result=0¶13:19:41 helper: apply OK cleared device=없음¶13:19:47 helper: fakeaa registered¶13:19:47 helper: fakeaa on¶
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERPHASE ( 5020): T1c_players
+I/EarphoneRouter( 2458): TESTCMD players
+I/EarphoneRouter( 2458): TESTRESULT players ok=true 1000:13:1:-1 10210:1:2:25 10211:1:2:25 10180:13:1:-1
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERPHASE ( 5031): T2_earphone_after_inhelper_aa
+I/EarphoneRouter( 2458): TESTCMD sim
+I/EarphoneRouter( 4811): helper: sim connected=true
+I/EarphoneRouter( 2458): TESTRESULT sim on=true reply=OK sim true
+I/EarphoneRouter( 4811): slot: update type=2 active=true result=0
+I/EarphoneRouter( 4811): helper: apply OK slot type=2 device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) slot_type=2
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERPHASE ( 5046): T3_inhelper_aa_off
+I/EarphoneRouter( 2458): TESTCMD fakeaa
+I/EarphoneRouter( 4811): helper: fakeaa off
+I/EarphoneRouter( 2458): TESTRESULT fakeaa off result=OK off
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 폰_스피커(테스트) slot_type=2
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERPHASE ( 5086): T4_check_screen
+I/EarphoneRouter( 2458): TESTCMD sim
+I/EarphoneRouter( 4811): helper: sim connected=false
+I/EarphoneRouter( 2458): TESTRESULT sim on=false reply=OK sim false
+I/EarphoneRouter( 4811): slot: update type=2 active=false result=0
+I/EarphoneRouter( 4811): helper: apply OK cleared device=없음
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/EarphoneRouter( 2458): TESTCMD earphonetest
+I/EarphoneRouter( 2458): TESTRESULT earphonetest state=INTRO 
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/EarphoneRouter( 2458): TESTRESULT earphonetest state=CHECK 
+I/EarphoneRouter( 2458): TESTRESULT earphonetest state=PREPARE 
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/EarphoneRouter( 4811): helper: fakeaa registered
+V/AudioPolicy( 4811): Null context, checking permission via ActivityManager
+V/AudioPolicy( 4811): Null context, checking permission via ActivityManager
+I/EarphoneRouter( 4811): helper: fakeaa on
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/EarphoneRouter( 2458): TESTRESULT earphonetest state=PLUG 
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT reregister OK 없음 cleared
+I/EarphoneRouter( 2458): TESTRESULT verify-after-reregister routed=25
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=25
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=25 want=2
+I/EarphoneRouter( 2458): TESTRESULT verify=aa_first
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=25
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=25
+I/ERPHASE ( 5158): T5_end
+I/EarphoneRouter( 4811): helper: fakeaa off
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERPHASE ( 5175): P9_screens
+I/EarphoneRouter( 2458): TESTRESULT way=helper result=OK 없음 unchanged_[10209,_10210]@none
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/EarphoneRouter( 2458): TESTCMD page
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/EarphoneRouter( 2458): TESTCMD page
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/EarphoneRouter( 2458): TESTCMD page
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/EarphoneRouter( 2458): TESTCMD page
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/EarphoneRouter( 2458): TESTCMD page
+I/EarphoneRouter( 2458): probe: OK registered [10209]@2|
+I/EarphoneRouter( 2458): slot: register type=22 result=-1
+I/EarphoneRouter( 2458): slot: register type=3 result=-1
+I/EarphoneRouter( 2458): slot: register type=4 result=-1
+I/EarphoneRouter( 2458): slot: register type=11 result=-1
+I/EarphoneRouter( 2458): slot: register type=8 result=-1
+I/EarphoneRouter( 2458): slot: register type=26 result=-1
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/EarphoneRouter( 2458): TESTCMD page
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK registered [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/EarphoneRouter( 2458): TESTRESULT way=direct result=OK unchanged [10209, 10210]@2| device=폰 스피커(테스트)
+I/EarphoneRouter( 2458): TESTRESULT verify routed=2 want=2
+I/EarphoneRouter( 2458): TESTCMD setup
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=R type=2
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2
+I/ERPHASE ( 5370): P9_end
+I/ERTEST  ( 2595): ROUTE pkg=com.feather.testplayer.b track=P type=2
+I/ERTEST  ( 2587): ROUTE pkg=com.feather.testplayer.a track=P type=2

@@ -1,0 +1,7 @@
+launch 13:18:15 sdk=36 setsid=/system/bin/setsid
+main start uid=2000 sdk=36
+helper: setsid skipped (setsid failed: EPERM (Operation not permitted))
+helper: started uid=2000 port=47231 version=4 test
+helper: slots=2
+helper: ready
+launcher waited 1

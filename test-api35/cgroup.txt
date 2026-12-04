@@ -1,0 +1,20 @@
++ echo helper_pid=4560
+helper_pid=4560
++ echo adbd_pid=436
+adbd_pid=436
++ echo '--- helper'
+--- helper
++ adb shell cat /proc/4560/cgroup
+4:memory:/
+3:cpuset:/
+2:cpu:/
+1:blkio:/
+0::/uid_0/pid_436
++ echo '--- adbd'
+--- adbd
++ adb shell cat /proc/436/cgroup
+4:memory:/
+3:cpuset:/
+2:cpu:/
+1:blkio:/
+0::/uid_0/pid_436
