@@ -454,8 +454,8 @@ public class RouterService extends Service {
 
     /**
      * 우리 규칙이 실제로 이기는지 확인함. 안드로이드 오토가 우리보다 먼저 규칙을 등록했으면 오토가 이김.
-     * 이때는 한 번만 다시 등록해 보고(이어폰을 다시 연결한 경우 대비), 그래도 안 되면 오토가 다시 연결되길 기다림.
-     * 오토가 다시 연결되면 오토 규칙이 우리 뒤로 가서 자동으로 적용됨.
+     * 이때는 한 번만 다시 등록해 보고(이어폰을 다시 연결한 경우 대비), 그래도 안 되면 안내만 함.
+     * 사용자에게 오토를 껐다 켜라고 하지 않음: 다음 시동 때 오토가 새로 연결되면 오토 규칙이 우리 뒤로 가서 저절로 맞춰짐.
      */
     private void verifyAndReport(PolicyRouter.Result r, int[] uids, String appNames, AudioDeviceInfo dev,
                                  Runnable reRegister, String note) {
@@ -489,9 +489,15 @@ public class RouterService extends Service {
             }
         }
         L.i("TESTRESULT verify=aa_first");
-        updateNotification(Prefs.STATUS_WAIT, "오토가 먼저 연결돼 있어서 지금은 차로 나와요. "
-                + "폰 와이파이를 껐다 켜거나 시동을 껐다 켜서 오토를 다시 연결하면 " + DevicePicker.label(dev)
-                + "로 바뀌어요" + suffix);
+        if (note == null && prefs.way() == Prefs.WAY_HELPER && helperUp) {
+            // 권한 서버가 이번 운전 중에 오토보다 늦게 켜진 경우. 다음 시동 때 오토가 새로 연결되면 저절로 맞춰짐
+            updateNotification(Prefs.STATUS_WAIT, "권한 서버가 오토보다 늦게 켜져서 이번 운전에서는 차로 나와요. "
+                    + "다음에 시동을 걸면 순서가 저절로 맞춰져서, 오토 연결 중에 꽂아도 바로 바뀌어요" + suffix);
+        } else {
+            updateNotification(Prefs.STATUS_WAIT, "오토가 먼저 연결돼 있어서 지금은 차로 나와요. 이 방식에서는 "
+                    + DevicePicker.label(dev) + "을 시동 걸기 전에 꽂아 주세요. 무선 디버깅을 설정하면 순서와 "
+                    + "상관없이 바뀌어요" + suffix);
+        }
         schedule(10_000);
     }
 

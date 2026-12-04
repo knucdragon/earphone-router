@@ -459,11 +459,14 @@ public class EarphoneTestActivity extends Activity {
             case DONE_FAIL:
                 if (aaFirst) {
                     c.addView(Ui.infoRow(this, R.drawable.ic_car, Ui.WARN_SOFT, Ui.WARN,
-                            "오토가 권한 서버보다 먼저 연결돼 있어요",
-                            "그래서 이번엔 이어폰으로 안 바뀌었어요. 폰 한계가 아니라 연결 순서 문제예요."));
-                    c.addView(Ui.box(this, "안드로이드 오토를 완전히 끊었다 다시 연결한 뒤 '다시 하기'를 눌러 주세요. "
-                            + "무선 오토는 블루투스가 아니라 와이파이로 연결돼서, 폰 와이파이를 껐다 켜거나 "
-                            + "시동을 껐다 켜야 다시 연결돼요.", Ui.ACCENT_SOFT, Ui.ACCENT));
+                            "권한 서버가 오토보다 늦게 켜졌어요",
+                            "그래서 이번 운전에서는 안 바뀌었어요. 폰 한계가 아니라 켜진 순서 때문이에요."));
+                    c.addView(Ui.box(this, "오토를 따로 껐다 켤 필요는 없어요. 다음에 시동을 걸면 오토가 새로 연결되면서 "
+                            + "순서가 저절로 맞춰지고, 그때부터는 오토 연결 중에 이어폰을 뺐다 꽂아도 바로 바뀌어요.",
+                            Ui.ACCENT_SOFT, Ui.ACCENT));
+                    diagBox(c);
+                    closeButton(c);
+                    break;
                 } else {
                     c.addView(Ui.infoRow(this, R.drawable.ic_shield, Ui.WARN_SOFT, Ui.WARN,
                             "이 폰에서는 자동으로 안 바뀌었어요", detail));

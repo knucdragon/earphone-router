@@ -137,6 +137,8 @@ public class SetupActivity extends Activity {
                     "재부팅해도 와이파이에 연결되면 알아서 켜져요."));
             c.addView(Ui.box(this, "개발자 옵션과 USB 디버깅은 켜 둔 채로 두세요. 끄면 권한 서버가 꺼지고, "
                     + "그동안은 기본 방식으로 동작해요.", Ui.GRAY_SOFT, Ui.SUB));
+            c.addView(Ui.box(this, "차 안에서 오토가 이미 연결된 상태로 켰다면, 이번 운전에는 적용이 안 될 수 있어요. "
+                    + "오토를 껐다 켤 필요 없이 다음 시동부터 자동으로 돼요.", Ui.GRAY_SOFT, Ui.SUB));
             boolean back = getIntent().getBooleanExtra(EXTRA_RETURN, false);
             if (Build.VERSION.SDK_INT >= 35 && !back) {
                 Button test = Ui.button(this, "이어폰 연결 설정 이어서 하기 (1분)", true);

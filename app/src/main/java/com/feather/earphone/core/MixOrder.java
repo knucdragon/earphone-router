@@ -7,7 +7,7 @@ public final class MixOrder {
 
     /**
      * 등록된 소리 규칙 순서에서 오토(LOOP_BACK) 규칙이 우리 대기 규칙(RENDER·주소 없음)보다 앞인지.
-     * 앞이면 오토가 권한 서버보다 먼저 연결된 것 → 오토를 다시 연결하면 해결됨. 판단할 수 없으면 null.
+     * 앞이면 권한 서버가 오토보다 늦게 켜진 것 → 다음 시동 때 오토가 새로 연결되면 저절로 맞춰짐. 판단할 수 없으면 null.
      */
     public static Boolean aaBeforeSlots(String helperDiag) {
         if (helperDiag == null) return null;

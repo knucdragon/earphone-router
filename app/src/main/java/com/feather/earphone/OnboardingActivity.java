@@ -430,7 +430,7 @@ public class OnboardingActivity extends Activity {
                 secondary("나중에 할게요", v -> next());
             } else {
                 content.addView(Ui.box(this, "이어폰을 먼저 연결하고 안드로이드 오토를 연결하는 순서가 가장 확실해요. "
-                        + "오토가 먼저 연결됐다면 오토 연결을 한 번 끊었다 다시 연결하면 이어폰으로 바뀌어요.",
+                        + "무선 디버깅을 설정하면 오토 연결 중에 꽂아도 바뀌어요.",
                         Ui.GRAY_SOFT, Ui.SUB));
                 primary("다음", v -> next());
             }
