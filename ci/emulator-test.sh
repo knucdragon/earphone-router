@@ -178,6 +178,16 @@ phase T1c_players
 send --es cmd players
 sleep 6
 
+phase T1d_usb_off_alert
+# USB 디버깅이 꺼지면(보안 위험 자동 차단 등) 바로 알림이 뜨고, 다시 켜면 알림이 사라지고 권한 서버를 다시 확인하는지
+send --es cmd usbsim --ez on false
+sleep 4
+adb exec-out screencap -p > "$OUT/screen_7_usb_off_alert.png" || true
+if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "권한 서버가 꺼졌어요"; then POSTED=yes; else POSTED=no; fi
+adb shell log -t FeatherCI "TESTRESULT alert posted=$POSTED"
+send --es cmd usbsim --ez on true
+sleep 8
+
 phase T2_earphone_after_inhelper_aa
 send --es cmd sim --ez on true
 sleep 14

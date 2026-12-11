@@ -47,6 +47,19 @@ public final class AdbActions {
         return Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
     }
 
+    /**
+     * 디버깅 기능이 시스템 제한으로 막혀 있는지. 삼성 '보안 위험 자동 차단'처럼 개발자 옵션의 디버깅 스위치를
+     * 회색으로 막는 경우. 막는 방식이 폰마다 달라서 못 알아채는 경우도 있음 (그때는 false).
+     */
+    public static boolean debuggingBlocked(Context c) {
+        try {
+            android.os.UserManager um = c.getSystemService(android.os.UserManager.class);
+            return um != null && um.hasUserRestriction(android.os.UserManager.DISALLOW_DEBUGGING_FEATURES);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static boolean setUsbDebugging(Context c, boolean on) {
         try {
             lastSelfToggle = System.currentTimeMillis();

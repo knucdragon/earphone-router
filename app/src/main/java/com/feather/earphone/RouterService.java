@@ -53,9 +53,16 @@ public class RouterService extends Service {
     public static final String ACTION_STOP = "com.feather.earphone.STOP";
     public static final String ACTION_TONE = "com.feather.earphone.TONE";
     public static final String STATUS_CHANGED = "com.feather.earphone.STATUS";
+    /** 자동 테스트용: USB 디버깅이 꺼진/켜진 상황을 흉내 냄 (extra "on") */
+    public static final String ACTION_USB_TEST = "com.feather.earphone.USB_TEST";
 
     private static final String CHANNEL = "router";
     private static final int NID = 11;
+    /** 바로 알아야 하는 알림(권한 서버가 꺼짐 등). 상시 알림과 달리 소리·진동이 남 */
+    private static final String ALERT_CHANNEL = "alert";
+    private static final int ALERT_NID = 12;
+    /** 권한 서버가 살아 있는지 주기적으로 확인 (오토 연결 전에 알아야 고칠 수 있음) */
+    private static final long HEALTH_MS = 10 * 60_000L;
     private static final int MAX_DEVICE_RETRY = 5;
 
     private final PolicyRouter direct = new PolicyRouter();
@@ -110,6 +117,10 @@ public class RouterService extends Service {
         NotificationChannel ch = new NotificationChannel(CHANNEL, "이어폰 우선 동작", NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        NotificationChannel alert = new NotificationChannel(ALERT_CHANNEL, "꼭 알아야 하는 알림",
+                NotificationManager.IMPORTANCE_DEFAULT);
+        alert.setDescription("권한 서버가 꺼졌을 때처럼 차에 타기 전에 고쳐야 하는 일");
+        getSystemService(NotificationManager.class).createNotificationChannel(alert);
         workerThread = new HandlerThread("router-worker");
         workerThread.start();
         worker = new Handler(workerThread.getLooper());
@@ -173,13 +184,13 @@ public class RouterService extends Service {
         };
         getContentResolver().registerContentObserver(Settings.Global.getUriFor("adb_wifi_enabled"), false,
                 adbObserver);
-        // 사용자가 USB 디버깅을 직접 끄거나 켜면 그 뜻을 기억함 (끈 걸 앱이 다시 켜지 않게)
+        // USB 디버깅이 꺼지면 권한 서버도 같이 꺼짐 → 바로 알림. 다시 켜지면 권한 서버를 다시 켬.
+        // 사용자가 직접 끈 경우는 그 뜻을 기억함 (끈 걸 앱이 다시 켜지 않게). 보안 위험 자동 차단이 끈 경우는 제외.
         usbObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
             @Override
             public void onChange(boolean selfChange) {
                 if (System.currentTimeMillis() - AdbActions.lastSelfToggle < 15_000) return;
-                prefs.setKeepUsbDebugging(AdbActions.usbDebuggingOn(RouterService.this));
-                sendBroadcast(new Intent(STATUS_CHANGED).setPackage(getPackageName()));
+                onUsbDebuggingChanged(AdbActions.usbDebuggingOn(RouterService.this), false);
             }
         };
         getContentResolver().registerContentObserver(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false,
@@ -194,7 +205,11 @@ public class RouterService extends Service {
             prefs.setEnabled(false);
         } else if (ACTION_TONE.equals(action)) {
             worker.post(this::tone);
+        } else if (ACTION_USB_TEST.equals(action)) {
+            onUsbDebuggingChanged(intent.getBooleanExtra("on", true), true);
         }
+        worker.removeCallbacks(healthTask);
+        worker.postDelayed(healthTask, HEALTH_MS);
         deviceRetry = 0;
         schedule(100);
         return START_STICKY;
@@ -472,6 +487,81 @@ public class RouterService extends Service {
         }, note);
     }
 
+    /** 권한 서버를 쓰는 설정인지 (켜져 있고, 무선 디버깅 방식이고, 처음 설정을 마침) */
+    private boolean helperWanted() {
+        return prefs.enabled() && prefs.way() == Prefs.WAY_HELPER && prefs.paired();
+    }
+
+    /**
+     * USB 디버깅이 꺼지거나 켜졌을 때.
+     * 꺼지면 권한 서버도 같이 꺼지는데, 이걸 차에 타서야 알면 그 운전에서는 고칠 방법이 없음
+     * (오토보다 늦게 켠 권한 서버는 오토 규칙에 밀림). 그래서 그 자리에서 소리 나는 알림으로 알림.
+     */
+    private void onUsbDebuggingChanged(boolean on, boolean simulated) {
+        if (on) {
+            prefs.setKeepUsbDebugging(true);
+            getSystemService(NotificationManager.class).cancel(ALERT_NID);
+            L.i("TESTRESULT alert usb-on cleared");
+            if (helperWanted()) {
+                helperUp = false;
+                schedule(1500); // 권한 서버 다시 켜기 (와이파이에 있으면 바로)
+            }
+        } else {
+            boolean blocked = AdbActions.debuggingBlocked(this);
+            // 자동 차단이 끈 건 사용자 뜻이 아니므로 '켜 두기'는 그대로 둠
+            if (!simulated && !blocked) prefs.setKeepUsbDebugging(false);
+            if (helperWanted()) {
+                helperUp = false;
+                showUsbOffAlert(blocked);
+                schedule(1500);
+            }
+        }
+        sendBroadcast(new Intent(STATUS_CHANGED).setPackage(getPackageName()));
+    }
+
+    private void showUsbOffAlert(boolean blocked) {
+        String text = blocked
+                ? "삼성 '보안 위험 자동 차단'이 켜져서 USB 디버깅이 꺼졌어요. 그래서 권한 서버도 멈췄어요. "
+                        + "오토 연결 전에 자동 차단을 끄고 USB 디버깅을 다시 켜 주세요."
+                : "USB 디버깅이 꺼져서 권한 서버도 멈췄어요. 직접 끈 게 아니라면 삼성 '보안 위험 자동 차단'이 켜진 거예요. "
+                        + "오토 연결 전에 자동 차단을 끄고 USB 디버깅을 다시 켜 주세요.";
+        PendingIntent open = PendingIntent.getActivity(this, 4,
+                new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent security = PendingIntent.getActivity(this, 5,
+                new Intent(Settings.ACTION_SECURITY_SETTINGS), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent dev = PendingIntent.getActivity(this, 6,
+                new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), PendingIntent.FLAG_IMMUTABLE);
+        Notification n = new Notification.Builder(this, ALERT_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_earphone)
+                .setContentTitle("권한 서버가 꺼졌어요")
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .addAction(new Notification.Action.Builder(null, "① 자동 차단 끄기", security).build())
+                .addAction(new Notification.Action.Builder(null, "② USB 디버깅 켜기", dev).build())
+                .build();
+        getSystemService(NotificationManager.class).notify(ALERT_NID, n);
+        L.i("TESTRESULT alert usboff shown blocked=" + blocked);
+    }
+
+    /** 권한 서버가 소리 없이 꺼진 경우도 잡음 (USB 디버깅이 켜져 있으면 다시 켜 보고, 꺼져 있으면 알림) */
+    private final Runnable healthTask = new Runnable() {
+        @Override
+        public void run() {
+            worker.postDelayed(this, HEALTH_MS);
+            if (!helperWanted() || !helperUp) return;
+            HelperClient hc = new HelperClient(prefs.helperToken(), prefs.helperPort());
+            if (hc.ping() == HelperProtocol.VERSION) return;
+            L.i("health: helper lost");
+            helperUp = false;
+            if (!AdbActions.usbDebuggingOn(RouterService.this)) {
+                showUsbOffAlert(AdbActions.debuggingBlocked(RouterService.this));
+            }
+            schedule(100);
+        }
+    };
+
     /** 고른 앱의 실제 소리가 지금 이어폰 쪽으로 나가고 있는지 (권한 서버가 있을 때만 알 수 있음) */
     private boolean targetPlaying(int[] uids, AudioDeviceInfo dev) {
         if (!helperUp) return false;
@@ -604,6 +694,7 @@ public class RouterService extends Service {
     public void onDestroy() {
         am.unregisterAudioDeviceCallback(deviceCallback);
         am.unregisterAudioPlaybackCallback(playbackCallback);
+        worker.removeCallbacks(healthTask);
         getContentResolver().unregisterContentObserver(adbObserver);
         getContentResolver().unregisterContentObserver(usbObserver);
         try {

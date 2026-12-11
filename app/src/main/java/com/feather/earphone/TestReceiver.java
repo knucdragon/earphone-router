@@ -15,6 +15,8 @@ import java.util.Arrays;
  * 예) am broadcast -n com.feather.earphone/.TestReceiver --es cmd direct --es targets a.b.c --ei mode 9
  */
 public class TestReceiver extends BroadcastReceiver {
+    private static Boolean pairedBeforeSim;
+
     @Override
     public void onReceive(Context context, Intent intent) {
         Prefs p = new Prefs(context);
@@ -84,6 +86,22 @@ public class TestReceiver extends BroadcastReceiver {
                     com.feather.earphone.core.L.i("DIAGRAW " + (d == null ? "null" : d.replace('\n', '¶')));
                     pr2.finish();
                 }).start();
+                break;
+            }
+            case "usbsim": {
+                // USB 디버깅이 꺼진/켜진 상황 흉내 (실제로 끄면 테스트 연결이 끊겨서 흉내만 냄).
+                // 테스트에서는 무선 디버깅 페어링 없이 권한 서버를 띄워서, 흉내 내는 동안만 '설정 마침'으로 둠
+                boolean on = intent.getBooleanExtra("on", true);
+                if (!on) {
+                    pairedBeforeSim = p.paired();
+                    p.setPaired(true);
+                } else if (pairedBeforeSim != null) {
+                    p.setPaired(pairedBeforeSim);
+                    pairedBeforeSim = null;
+                }
+                Intent si = new Intent(context, RouterService.class).setAction(RouterService.ACTION_USB_TEST)
+                        .putExtra("on", intent.getBooleanExtra("on", true));
+                context.startForegroundService(si);
                 break;
             }
             case "players": {

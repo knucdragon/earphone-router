@@ -164,16 +164,35 @@ public class MainActivity extends Activity {
             c.addView(w);
         } else if (prefs.way() == Prefs.WAY_HELPER && prefs.paired()
                 && !com.feather.earphone.adb.AdbActions.usbDebuggingOn(this)) {
-            LinearLayout w = Ui.box(this, "USB 디버깅이 꺼져 있어요. 이대로면 와이파이를 벗어날 때 권한 서버도 꺼져서, "
-                    + "오토 연결 뒤에 이어폰을 꽂으면 자동으로 안 바뀌어요.", Ui.WARN_SOFT, Ui.WARN);
-            Button b = Ui.button(this, "USB 디버깅 켜기", true);
+            boolean blocked = com.feather.earphone.adb.AdbActions.debuggingBlocked(this);
+            LinearLayout w = Ui.box(this, "USB 디버깅이 꺼져 있어서 권한 서버가 멈췄어요. 이대로면 오토 연결 뒤에 "
+                    + "이어폰을 꽂아도 자동으로 안 바뀌어요.\n\n"
+                    + (blocked ? "삼성 '보안 위험 자동 차단'이 막고 있어요. ① 자동 차단을 끄고 ② USB 디버깅을 켜 주세요."
+                            : "개발자 옵션에서 USB 디버깅이 회색으로 막혀 있으면 삼성 '보안 위험 자동 차단'이 켜진 거예요. "
+                                    + "① 자동 차단을 끄고 ② USB 디버깅을 켜 주세요.")
+                    + "\n\n오토 연결 전에(집에서) 해 두면 그 운전부터 바로 돼요.", Ui.WARN_SOFT, Ui.WARN);
+            Button sec = Ui.button(this, "① 보안 위험 자동 차단 끄러 가기", blocked);
+            sec.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                }
+            });
+            w.addView(sec);
+            Button b = Ui.button(this, "② USB 디버깅 켜기", !blocked);
             b.setOnClickListener(v -> {
                 prefs.setKeepUsbDebugging(true);
-                if (!com.feather.earphone.adb.AdbActions.canWriteSecureSettings(this)
-                        || !com.feather.earphone.adb.AdbActions.setUsbDebugging(this, true)) {
-                    startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                if (com.feather.earphone.adb.AdbActions.canWriteSecureSettings(this)) {
+                    com.feather.earphone.adb.AdbActions.setUsbDebugging(this, true);
                 }
-                root.postDelayed(this::render, 800);
+                root.postDelayed(() -> {
+                    // 앱이 못 켰거나 막혀서 안 켜졌으면 개발자 옵션을 열어 직접 켜게 함 (막혀 있으면 이유도 거기 보임)
+                    if (!com.feather.earphone.adb.AdbActions.usbDebuggingOn(this)) {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                    }
+                    render();
+                }, 900);
             });
             w.addView(b);
             c.addView(w);

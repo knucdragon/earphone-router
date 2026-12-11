@@ -325,6 +325,9 @@ public class EarphoneTestActivity extends Activity {
             b.append(' ').append(d.getType()).append(':').append(d.getProductName());
         }
         b.append('\n');
+        b.append("[adb] usb=").append(com.feather.earphone.adb.AdbActions.usbDebuggingOn(this) ? 1 : 0)
+                .append(" wifi=").append(com.feather.earphone.adb.AdbActions.wirelessDebuggingOn(this) ? 1 : 0)
+                .append(" blocked=").append(com.feather.earphone.adb.AdbActions.debuggingBlocked(this)).append('\n');
         String h = hc.diag();
         b.append(h == null ? "[helper] 응답 없음\n" : h);
         diag = b.toString();
