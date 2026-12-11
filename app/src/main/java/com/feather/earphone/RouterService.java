@@ -666,16 +666,23 @@ public class RouterService extends Service {
                 pcm[n * perNote + i] = (short) (Math.sin(2 * Math.PI * notes[n] * i / rate) * 9000 * env);
             }
         }
-        AudioTrack t = new AudioTrack.Builder()
-                .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate)
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .setBufferSizeInBytes(pcm.length * 2)
-                .build();
+        AudioTrack t;
+        try {
+            // 이어폰을 막 뺀 순간처럼 규칙이 가리키는 출력이 잠깐 없으면 만들기 자체가 실패할 수 있음 → 앱이 죽지 않게
+            t = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .setBufferSizeInBytes(pcm.length * 2)
+                    .build();
+        } catch (Exception e) {
+            L.w("tone create failed", e);
+            return;
+        }
         try {
             t.write(pcm, 0, pcm.length);
             t.play();
